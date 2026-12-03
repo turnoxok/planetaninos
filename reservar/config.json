@@ -12,7 +12,17 @@
    "clave": "bautismo",
    "patron": "bautism",
    "nombre": "Bautismos",
-   "color": "#6fb6e0"
+   "color": "#6fb6e0",
+   "sinNino": true,
+   "sinExtras": true
+  },
+  {
+   "clave": "noche",
+   "patron": "noche",
+   "nombre": "Planeta de Noche",
+   "color": "#4b3aa8",
+   "sinNino": true,
+   "sinExtras": true
   }
  ]
 }

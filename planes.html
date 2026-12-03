@@ -149,6 +149,31 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   .plans.dos{grid-template-columns:repeat(2,1fr);max-width:860px;margin-left:auto;margin-right:auto}
   .plan.k-bau .ph h2,.plan.k-bau2 .ph h2{max-width:62%}
   .plan.k-bau .ph p,.plan.k-bau2 .ph p{opacity:.9}
+  /* Planeta de Noche: eventos de adultos. Panel nocturno con estrellas y luna; las tarjetas usan la misma base que los planes. */
+  .noche-sec{position:relative;margin-top:46px;padding:34px 20px 30px;border-radius:30px;background:radial-gradient(120% 90% at 80% 0%,#3b2d86 0%,#1d1747 55%,#120e30 100%);color:#fff;overflow:hidden;scroll-margin-top:80px}
+  .noche-sec:before{content:"";position:absolute;inset:0;background-image:radial-gradient(1.6px 1.6px at 12% 18%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 28% 62%,#fff 60%,transparent),radial-gradient(1.8px 1.8px at 46% 12%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 64% 38%,#fff 60%,transparent),radial-gradient(1.5px 1.5px at 86% 70%,#fff 60%,transparent),radial-gradient(1.1px 1.1px at 8% 82%,#fff 60%,transparent),radial-gradient(1.4px 1.4px at 54% 88%,#fff 60%,transparent),radial-gradient(1.2px 1.2px at 92% 24%,#fff 60%,transparent);opacity:.75;pointer-events:none}
+  .noche-sec>*{position:relative}
+  .noche-sec .luna-top{width:64px;height:64px;margin:0 auto 6px;display:block;filter:drop-shadow(0 0 18px rgba(255,226,140,.55))}
+  .noche-sec h2{color:#fff;text-align:center}
+  .noche-sec .sub{color:rgba(255,255,255,.85);text-align:center}
+  .noche-sec .n-tag{display:block;width:max-content;margin:0 auto 8px;padding:4px 12px;border-radius:999px;background:rgba(255,226,140,.16);color:#ffe28c;font-size:.75rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}
+  .plan.k-noche{--bg:#f4f1ff;--bd:#8f7ff0;--c0:#e4defc;--c1:#4b3aa8;--c2:#241a62;--hd:linear-gradient(135deg,#1d1747,#4b3aa8);--hx:#fff}
+  .plan.k-noche2{--bg:#fff8ec;--bd:#f2c46b;--c0:#fbe9c2;--c1:#b07a10;--c2:#5a3d00;--hd:linear-gradient(135deg,#2a1f5e,#7a4fc9);--hx:#fff}
+  .plan.k-noche .ph h2,.plan.k-noche2 .ph h2{max-width:64%}
+  .plan .luna{position:absolute;right:14px;bottom:10px;width:34%;max-width:120px;z-index:1;filter:drop-shadow(0 0 14px rgba(255,226,140,.5))}
+  .n-precios{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:860px;margin:22px auto 0}
+  .n-precios div{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:14px 12px;text-align:center}
+  .n-precios small{display:block;font-size:.78rem;opacity:.85}
+  .n-precios strong{display:block;font-size:1.45rem;font-weight:800;color:#ffe28c;margin-top:4px}
+  .n-notas{max-width:860px;margin:18px auto 0;display:grid;gap:8px;font-size:.88rem;line-height:1.5;color:rgba(255,255,255,.88)}
+  .n-notas p{background:rgba(255,255,255,.06);border-radius:14px;padding:10px 14px}
+  .n-notas b{color:#fff}
+  .n-cta{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:20px}
+  .n-cta a{display:inline-flex;align-items:center;justify-content:center;height:48px;padding:0 22px;border-radius:999px;font-weight:700;text-decoration:none}
+  .n-cta .a1{background:#ffe28c;color:#241a62}
+  .n-cta .a2{border:1.5px solid rgba(255,255,255,.5);color:#fff}
+  .n-cierre{margin-top:16px;text-align:center;font-style:italic;opacity:.85;font-size:.9rem}
+  @media (max-width:760px){.n-precios{grid-template-columns:1fr}}
   .bau-nota{margin:16px auto 0;max-width:860px;font-size:.85rem;line-height:1.5;opacity:.8;text-align:center}
   .plan.in{opacity:1;transform:none;transition-delay:var(--d,0ms)}
   .plan.in:hover{transform:translateY(-6px);transition-delay:0ms;box-shadow:0 30px 60px -26px rgba(5,18,3,.9)}
@@ -311,6 +336,18 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   </section>
 
 
+  <section class="noche-sec" id="noche" aria-labelledby="nocheTit" hidden>
+    <svg class="luna-top" viewBox="0 0 64 64" aria-hidden="true"><path d="M40 6a26 26 0 1 0 18 44A22 22 0 0 1 40 6z" fill="#ffe28c"/><circle cx="30" cy="30" r="3" fill="#f2c95c"/><circle cx="22" cy="42" r="2" fill="#f2c95c"/></svg>
+    <span class="n-tag">Para grandes</span>
+    <h2 id="nocheTit">Planeta de Noche</h2>
+    <p class="sub">Un espacio para encontrarse, celebrar y disfrutar: cumpleaños de adultos, reuniones familiares, encuentros de amigos, despedidas y fiestas de fin de año.</p>
+    <div class="plans dos" id="nochePlanes"></div>
+    <div class="n-precios" id="nochePrecios"></div>
+    <div class="n-notas" id="nocheNotas"></div>
+    <div class="n-cta" id="nocheCta"></div>
+    <p class="n-cierre">Otro momento, otra experiencia, el mismo compromiso de siempre.</p>
+  </section>
+
   <section class="blk" id="detalleSec" aria-labelledby="pgIncluyeTitulo" hidden>
     <h2 id="pgIncluyeTitulo"></h2>
     <p class="sub" id="pgIncluyeSub"></p>
@@ -407,7 +444,7 @@ function armar(c){
   show('pasosSec',B.pasos);$('pasos').innerHTML=(B.pasos||[]).map(function(x){return '<div class="st"><h4>'+esc(x.titulo)+'</h4>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div>'}).join('');
   show('faqSec',B.faq);$('faq').innerHTML=(B.faq||[]).map(function(x){return '<details><summary>'+esc(x.titulo)+'</summary><p>'+esc(x.texto)+'</p></details>'}).join('');
   /* planes, horarios y precios */
-  var rk=function(q){return /promo/i.test(q.nombre)?3:/plus/i.test(q.nombre)?2:1},planes=(c.planes||[]).slice().sort(function(a,b){return rk(a)-rk(b)||(a.orden-b.orden)}),turnos=(c.turnos||[]).slice().sort(function(a,b){var x=(a.desde||'')+a.inicio,y=(b.desde||'')+b.inicio;return x<y?-1:1}),conFer=turnos.some(function(t){return /feriado/i.test(t.etiqueta||'')});turnos=turnos.filter(function(t){return !/feriado/i.test(t.etiqueta||'')});planes=planes.filter(function(p){return !/bautism/i.test(p.nombre)});turnos=turnos.filter(function(t){return !/bautism/i.test(t.etiqueta||'')});
+  var rk=function(q){return /promo/i.test(q.nombre)?3:/plus/i.test(q.nombre)?2:1},planes=(c.planes||[]).slice().sort(function(a,b){return rk(a)-rk(b)||(a.orden-b.orden)}),turnos=(c.turnos||[]).slice().sort(function(a,b){var x=(a.desde||'')+a.inicio,y=(b.desde||'')+b.inicio;return x<y?-1:1}),conFer=turnos.some(function(t){return /feriado/i.test(t.etiqueta||'')});turnos=turnos.filter(function(t){return !/feriado/i.test(t.etiqueta||'')});planes=planes.filter(function(p){return !/bautism|noche/i.test(p.nombre)});turnos=turnos.filter(function(t){return !/bautism|noche/i.test(t.etiqueta||'')});
   if(!planes.length){$('planes').innerHTML='<p class="cargando">Los planes se publican muy pronto. <a href="./reservar/">Ver disponibilidad</a></p>';$('upgrade').innerHTML='';$('promoSec').hidden=true;return}
   var pr=function(p,t){return p.precios&&p.precios[t.id]!=null?Number(p.precios[t.id]):p.precio};
   var promo=function(t){return /promo/i.test(t.etiqueta||'')};
@@ -469,7 +506,27 @@ function armar(c){
         '<p class="sena">Reservá la fecha con una seña de '+money(b.sena)+'.</p><a class="go" href="'+go+'">Reservar fecha</a></article>'}).join('');
     $('bauNota').textContent='Valores de diciembre, enero y febrero. Se ajustan según la cantidad de invitados.';
     sec.hidden=false})();
-  (function(){var el=document.querySelectorAll('#planes .plan,#bautismos .plan');if(!('IntersectionObserver' in window)){el.forEach(function(e){e.classList.add('in')});return}
+  /* Planeta de Noche (eventos de adultos). Los precios salen de los planes "Planeta de Noche" del panel si existen; si no, los que pasó el salón. */
+  (function(){var sec=$('noche'),box=$('nochePlanes');if(!sec||!box)return;
+    var tel=String(c.whatsapp||'').replace(/\D/g,''),all=(c.planes||[]),tn=(c.turnos||[]).filter(function(t){return /noche/i.test(t.etiqueta||'')}),np=all.filter(function(p){return /noche/i.test(p.nombre)});if(!np.length)return;   /* aparece cuando en el panel hay planes «Planeta de Noche» */
+    var precioDe=function(dia,def){var v=[];np.forEach(function(p){tn.forEach(function(t){if(String(t.dias||'').split(',').indexOf(dia)>=0){var x=p.precios&&p.precios[t.id]!=null?Number(p.precios[t.id]):Number(t.precio||p.precio);if(x>0)v.push(x)}})});return v.length?Math.min.apply(null,v):def};
+    var lj=precioDe('1',390000),fs=precioDe('6',450000),sena=np.length&&np[0].senaTipo==='monto'&&Number(np[0].senaValor)>0?Number(np[0].senaValor):150000;
+    var LUNA='<svg class="luna" viewBox="0 0 64 64" aria-hidden="true"><path d="M40 6a26 26 0 1 0 18 44A22 22 0 0 1 40 6z" fill="#ffe28c"/><circle cx="30" cy="30" r="3" fill="#f2c95c"/><circle cx="22" cy="42" r="2" fill="#f2c95c"/></svg>';
+    var BASE=['4 horas de uso exclusivo del predio','Salón climatizado, galería semicubierta y espacios exteriores','Mobiliario armado según la modalidad','Servicio de 2 mozos durante todo el evento','Música ambiental','Limpieza antes y después','Coordinación y acompañamiento de nuestro equipo','Servicio de emergencia médica'];
+    var MOD=[{k:'k-noche',nombre:'Modalidad cena',tag:'Todos sentados, con las mesas preparadas para cenar',chips:['Hasta 50 personas','4 horas','2 mozos'],
+        inc:['Mesas y sillas para todos los invitados','Vajilla de vidrio individual para 50 personas: platos, vasos, tenedores y cuchillos','Servilleteros e hieleras'].concat(BASE)},
+      {k:'k-noche2',nombre:'Finger food o estaciones',tag:'Más descontracturado: los invitados circulan y comparten',chips:['Hasta 70 personas','4 horas','2 mozos'],
+        inc:['Estaciones preparadas para la comida, cada invitado se sirve','Mobiliario distribuido de forma descontracturada','Espacios de apoyo y circulación en salón, galería y exteriores'].concat(BASE)}];
+    box.innerHTML=MOD.map(function(b,i){return '<article class="plan '+b.k+'" style="--d:'+(i*130)+'ms"><div class="ph"><h2>'+esc(b.nombre)+'</h2><p>'+esc(b.tag)+'</p>'+LUNA+'</div>'+
+      '<div class="meta">'+b.chips.map(function(x){return '<b>'+esc(x)+'</b>'}).join('')+'</div>'+
+      '<ul class="inc">'+b.inc.map(function(x,n){return '<li style="--k:'+n+'">'+esc(x)+'</li>'}).join('')+'</ul>'+
+      '<div class="bands"><div class="band"><h4>Lunes a jueves</h4><div class="pr"><strong>'+money(lj)+'</strong></div></div><div class="band"><h4>Viernes a domingo y feriados</h4><div class="pr"><strong>'+money(fs)+'</strong></div></div></div>'+
+      '<p class="sena">Reservá la fecha con una seña de '+money(sena)+'.</p><a class="go" href="./reservar/">Reservar fecha</a></article>'}).join('');
+    $('nochePrecios').innerHTML='<div><small>Lunes a jueves</small><strong>'+money(lj)+'</strong></div><div><small>Viernes, sábados, domingos y feriados</small><strong>'+money(fs)+'</strong></div><div><small>Hora adicional</small><strong>'+money(100000)+'</strong></div>';
+    $('nocheNotas').innerHTML='<p><b>Modalidad y capacidad:</b> al reservar se elige una de las dos modalidades. No se combinan ni se puede superar el límite de invitados de la elegida. El salón se prepara antes, según la modalidad contratada.</p><p><b>A tener en cuenta:</b> la comida y las bebidas quedan a cargo del cliente. No incluye decoración, catering, DJ ni animación.</p>';
+    $('nocheCta').innerHTML='<a class="a1" href="./reservar/">Reservar con seña de '+money(sena)+'</a>'+(tel?'<a class="a2" target="_blank" rel="noopener" href="https://wa.me/'+tel+'?text='+encodeURIComponent('Hola! Quiero consultar por Planeta de Noche')+'">Consultar por WhatsApp</a>':'');
+    sec.hidden=false;if(location.hash==='#noche')setTimeout(function(){sec.scrollIntoView({behavior:'smooth'})},300)})();
+  (function(){var el=document.querySelectorAll('#planes .plan,#bautismos .plan,#nochePlanes .plan');if(!('IntersectionObserver' in window)){el.forEach(function(e){e.classList.add('in')});return}
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});el.forEach(function(e){io.observe(e)})})();
   (function(){var np=planes.filter(function(p){return !/promo/i.test(p.nombre)}),u=$('upgrade'),sec=u.closest('section');
     if(np.length<2){sec.hidden=true;return}

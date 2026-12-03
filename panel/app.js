@@ -15,15 +15,17 @@ const money = n => (n < 0 ? '-$' : '$') + Math.abs(Math.round(n || 0)).toLocaleS
 const horas = (i, f) => { let a = +i.slice(0, 2) * 60 + +i.slice(3), b = +f.slice(0, 2) * 60 + +f.slice(3); if (b <= a) b += 1440; const h = (b - a) / 60; return (Number.isInteger(h) ? h : h.toFixed(1)) + ' hs'; };
 const $ = (s, r = document) => r.querySelector(s);
 
+/* Vocabulario del cliente (config.json "palabras": [["Planes","Combos"],…]): cambia los textos que se ven, sin tocar el resto. Sin "palabras" no hace nada. */
+const pal = s => { const P = typeof S !== 'undefined' && S.cfg && S.cfg.palabras; return P ? P.reduce((t, [a, b]) => t.replace(new RegExp('\\b' + a + '\\b', 'g'), b), s) : s; };
 function h(tag, props, ...kids) {
   const e = document.createElement(tag), post = {};
   for (const [k, v] of Object.entries(props || {})) {
     if (v == null || v === false) continue;
     if (k === 'class') e.className = v; else if (k === 'style') e.style.cssText = v;
     else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (k === 'value' || k === 'checked') post[k] = v; else e.setAttribute(k, v === true ? '' : v);
+    else if (k === 'value' || k === 'checked') post[k] = v; else e.setAttribute(k, v === true ? '' : (k === 'placeholder' ? pal(String(v)) : v));
   }
-  kids.flat(Infinity).forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(String(c))); });
+  kids.flat(Infinity).forEach(c => { if (c != null && c !== false) e.append(c.nodeType ? c : document.createTextNode(pal(String(c)))); });
   if ('value' in post) e.value = post.value; if ('checked' in post) e.checked = !!post.checked;
   return e;
 }
@@ -34,7 +36,7 @@ const IC = { agenda: '<rect x="3" y="4" width="18" height="17" rx="3"/><path d="
 const S = { cfg: null, pub: null, token: localStorage.getItem('weeb_token') || '', user: null, view: 'agenda', mes: mesDe(hoy()), reFiltro: 'prox', reQ: '', cajaMes: mesDe(hoy()), salones: [], turnos: [], instalar: null };
 const $app = () => $('#app');
 
-async function fetchSeguro(url, opts) { if (window.TEMA && TEMA.demoId && !TEMA.cliente) { if (!window.DEMO_BACKEND) throw new Error('No se pudo iniciar la demo. Recargá la página.'); return DEMO_BACKEND.fetch(url, opts); } const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000); try { return await fetch(url, { ...(opts || {}), signal: ctl.signal }); } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'Está tardando demasiado. Probá de nuevo en un momento.' : 'No hay conexión. Revisá tu internet y probá de nuevo.'); } finally { clearTimeout(tm); } }
+async function fetchSeguro(url, opts) { if (window.TEMA && TEMA.demoId && !TEMA.cliente) { if (!window.DEMO_BACKEND) throw new Error('No se pudo iniciar la web. Recargá la página.'); return DEMO_BACKEND.fetch(url, opts); } const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 45000); try { return await fetch(url, { ...(opts || {}), signal: ctl.signal }); } catch (e) { throw new Error(e && e.name === 'AbortError' ? 'Está tardando demasiado. Probá de nuevo en un momento.' : 'No hay conexión. Revisá tu internet y probá de nuevo.'); } finally { clearTimeout(tm); } }
 async function llamar(action, data, publico) {
   const get = publico === 'get';
   const url = S.cfg.api + (get ? '?' + new URLSearchParams({ action, ...(S.cfg.cliente ? { cl: S.cfg.cliente } : {}), ...(data || {}) }) : '');
@@ -79,6 +81,14 @@ async function iniciar() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); S.instalar = e; if (S.user && !sheetEl && S.view === 'ajustes') render(); });
   if (S.token) { try { S.user = await api('admin.ping'); } catch (e) { S.token = ''; } }
+  /* En una demo no se pide mail ni clave: se entra directo (si la clave inicial fue cambiada, o se tocó Salir, aparece la pantalla de ingreso). */
+  if (!S.user && window.TEMA && TEMA.demoId && !TEMA.cliente && !sessionStorage.getItem('weeb_salio')) {
+    try {
+      await TEMA.listo;
+      const em = (TEMA.demo && TEMA.demo.email) || localStorage.getItem('weeb_email_' + TEMA.demoId) || '';
+      if (em) { const r = await llamar('login', { email: em, clave: 'demo1234' }); await iniciarSesion(r, em); return; }
+    } catch (e) { /* sigue a la pantalla de ingreso */ }
+  }
   S.user ? await entrar() : pantallaLogin();
 }
 function marca() {
@@ -115,25 +125,30 @@ function pantallaOlvide(email0) {
 function pantallaLogin() {
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); const d = datos(f), b = $('button', f); accion(b, async () => { let r; try { r = await llamar('login', { email: d.email, clave: d.clave }); } catch (e) { if (e.codigo === 'CLAVE_PENDIENTE') return pantallaPrimeraClave(d.email); throw e; } await iniciarSesion(r, d.email); }); } },
     campo('Mail', inp('email', { type: 'email', required: true, autocomplete: 'username', value: localStorage.getItem('weeb_email_' + ((window.TEMA && TEMA.demoId) || '')) || (window.TEMA && TEMA.demo && TEMA.demo.email) || localStorage.getItem('weeb_email') || '' })),
-    campo('Clave', inp('clave', { type: 'password', required: true, autocomplete: 'current-password', value: (window.TEMA && TEMA.demoId && !TEMA.cliente) ? 'demo1234' : '' })), h('button', { class: 'btn block' }, 'Entrar'));
-  $app().replaceChildren(h('div', { class: 'login' }, logo(64), h('h1', null, S.pub.nombre || 'Panel'), h('p', { class: 'sub' }, (window.TEMA && TEMA.demoId && !TEMA.cliente) ? 'Es una demo: lo que cargues queda guardado en este dispositivo. Clave inicial: demo1234 (la podés cambiar en Seguridad).' : 'Entrá para gestionar tus reservas.'), f, h('button', { type: 'button', class: 'link', onclick: () => pantallaOlvide(datos(f).email) }, '¿Olvidaste tu clave?'), volverBtn(), firma()));
+    campo('Clave', inp('clave', { type: 'password', required: true, autocomplete: 'current-password', value: (window.TEMA && TEMA.demoId) ? 'demo1234' : '' })), h('button', { class: 'btn block' }, 'Entrar'));
+  $app().replaceChildren(h('div', { class: 'login' }, logo(64), h('h1', null, S.pub.nombre || 'Panel'), h('p', { class: 'sub' }, (window.TEMA && TEMA.demoId) ? 'Es una demo: lo que cargues queda guardado en este dispositivo. Clave inicial: demo1234 (la podés cambiar en Seguridad).' : 'Entrá para gestionar tus reservas.'), f, h('button', { type: 'button', class: 'link', onclick: () => pantallaOlvide(datos(f).email) }, '¿Olvidaste tu clave?'), volverBtn(), firma()));
 }
-function salir(vencida) { S.token = ''; S.user = null; localStorage.removeItem('weeb_token'); cerrar(true); if (vencida) toast('La sesión venció. Volvé a entrar.', 'err'); pantallaLogin(); }
+function salir(vencida) { if (!vencida && window.TEMA && TEMA.demoId) { try { sessionStorage.setItem('weeb_salio', '1'); } catch (e) {} } S.token = ''; S.user = null; localStorage.removeItem('weeb_token'); cerrar(true); if (vencida) toast('La sesión venció. Volvé a entrar.', 'err'); pantallaLogin(); }
 
 async function entrar() {
+  if (S.user && S.user.rol === 'encargada') { renderEncargada(); return; }   // la encargada no usa el resto del panel
   await cargarBase(); render();
 }
 /** Lo que vale un plan en un horario: el precio puntual si está cargado, si no el precio base. */
 const precioEn = (pl, turnoId) => (pl.precios && pl.precios[turnoId] != null && pl.precios[turnoId] !== '' ? Number(pl.precios[turnoId]) : pl.precio);
 const rangoPlan = pl => { const v = [pl.precio, ...Object.values(pl.precios || {}).map(Number)].filter(n => n > 0), a = Math.min(...v), b = Math.max(...v); return a === b ? money(a) : money(a) + ' a ' + money(b); };
 async function cargarBase() { [S.salones, S.turnos] = await Promise.all([api('admin.salones'), api('admin.turnos')]); }
+const salonColor = id => (S.cfg && S.cfg.colores || {})[id] || '';   /* config.json "colores": {idSalón: color} */
+const barraSalon = id => salonColor(id) ? 'border-left:5px solid ' + salonColor(id) + ';padding-left:.6rem' : null;
 const salonDe = id => (S.salones.find(s => s.id === id) || {}).nombre || '';
 
 const ACTIVAR = /[?&]activar=1/.test(location.search); if (ACTIVAR) S.view = 'web';
 const VISTAS = { agenda: ['Agenda', vAgenda], reservas: ['Reservas', vReservas], caja: ['Caja', vCaja], turnos: ['Planes', vTurnos], web: ['Mi web', vWeb], ajustes: ['Ajustes', vAjustes] };
 function render() {
+  if (S.user && S.user.rol === 'encargada') return renderEncargada();
   const main = h('main', { class: 'wrap', id: 'vista' });
-  const tabs = h('nav', { class: 'tabs' }, Object.entries(VISTAS).map(([k, [t]]) => h('button', { class: S.view === k ? 'on' : '', onclick: () => { S.view = k; render(); } }, svg(IC[k]), t)));
+  const visibles = Object.entries(VISTAS);
+  const tabs = h('nav', { class: 'tabs' + (visibles.length > 6 ? ' tabs7' : '') }, visibles.map(([k, [t]]) => h('button', { class: S.view === k ? 'on' : '', onclick: () => { S.view = k; render(); } }, svg(IC[k]), t)));
   $app().replaceChildren(
     volverBtn(),
     h('header', { class: 'top' }, h('span', { class: 'back-sp' }), h('div', { class: 'name' }, S.pub.nombre), h('button', { class: 'icon', title: 'Salir', 'aria-label': 'Salir', onclick: () => salir() }, '⎋')),
@@ -169,15 +184,17 @@ function colorearTipos(cont, sl) {
   const tipoDe = txt => { const m = T.find(x => x.patron && new RegExp(x.patron, 'i').test(String(txt || ''))), d = T.find(x => !x.patron); return m ? m.clave : (d ? d.clave : ''); };
   [...cont.children].forEach((el, i) => { const t = T.find(x => x.clave === tipoDe(sl[i] && sl[i].etiqueta)); if (t && t.color) { el.style.borderLeft = '7px solid ' + t.color; } });
 }
+/** Después de bloquear o desbloquear un turno: la pantalla del día sigue abierta y ya muestra el cambio (sin cerrar ni volver a entrar). */
+async function recargarDia(f) { const ag = await api('admin.agenda', { mes: f.slice(0, 7) }); diaSheet(f, ag); refrescar(); }
 function diaSheet(f, ag) {
   const sl = ag.dias[f] || [], multi = S.salones.filter(s => s.activo).length > 1, cont = h('div', { class: 'list' });
   if (!sl.length) cont.append(h('p', { class: 'empty' }, 'No hay turnos configurados para este día.'));
   sl.forEach(s => {
-    const info = h('div', { class: 'main' }, h('b', null, `${s.inicio} a ${s.fin}`, s.etiqueta ? ' · ' + s.etiqueta : ''), h('span', { class: 'muted small' }, (multi ? salonDe(s.salonId) + ' · ' : '') + horas(s.inicio, s.fin) + ' · ' + money(s.precio)));
+    const info = h('div', { class: 'main', style: barraSalon(s.salonId) }, h('b', null, `${s.inicio} a ${s.fin}`, s.etiqueta ? ' · ' + s.etiqueta : ''), h('span', { class: 'muted small' }, (multi ? salonDe(s.salonId) + ' · ' : '') + horas(s.inicio, s.fin) + ' · ' + money(s.precio)));
     if (s.estado === 'ocupado') cont.append(h('button', { class: 'item', onclick: () => detalle(s.reservaId) }, info, h('div', null, h('div', null, s.nombre), h('span', { class: 'chip ' + s.reservaEstado }, s.reservaEstado))));
-    else if (s.estado === 'bloqueado') cont.append(h('div', { class: 'item static' }, info, h('span', { class: 'muted small' }, 'Bloqueado' + (s.motivo ? ': ' + s.motivo : '')), h('button', { class: 'btn sm line', onclick: e => accion(e.target, async () => { await api('admin.desbloquear', { id: s.bloqueoId }); toast('Desbloqueado', 'ok'); cerrar(); render(); }) }, 'Desbloquear')));
+    else if (s.estado === 'bloqueado') cont.append(h('div', { class: 'item static' }, info, h('span', { class: 'muted small' }, 'Bloqueado' + (s.motivo ? ': ' + s.motivo : '')), h('button', { class: 'btn sm line', onclick: e => accion(e.target, async () => { await api('admin.desbloquear', { id: s.bloqueoId }); toast('Desbloqueado', 'ok'); await recargarDia(f); }) }, 'Desbloquear')));
     else cont.append(h('div', { class: 'item static' }, info, h('button', { class: 'btn sm', onclick: () => nuevaReserva({ fecha: f, turnoId: s.turnoId }) }, 'Reservar'),
-      h('button', { class: 'btn sm line', onclick: e => accion(e.target, async () => { await api('admin.bloquear', { desde: f, salonId: s.salonId, turnoId: s.turnoId }); toast('Turno bloqueado', 'ok'); cerrar(); render(); }) }, 'Bloquear')));
+      h('button', { class: 'btn sm line', onclick: e => accion(e.target, async () => { await api('admin.bloquear', { desde: f, salonId: s.salonId, turnoId: s.turnoId }); toast('Turno bloqueado', 'ok'); await recargarDia(f); }) }, 'Bloquear')));
   });
   colorearTipos(cont, sl);
   cont.append(h('div', { class: 'row', style: 'margin-top:.8rem' }, h('button', { class: 'btn soft sm', onclick: () => nuevaReserva({ fecha: f }) }, 'Reserva a otra hora o fecha'),
@@ -232,7 +249,7 @@ async function detalle(id) {
     h('div', { class: 'row', style: 'justify-content:space-between' }, h('h3', null, r.nombre), h('span', { class: 'chip ' + r.estado }, r.estado)),
     h('dl', { class: 'kv' }, h('dt', null, 'Fecha'), h('dd', null, flarga(r.fecha)), h('dt', null, 'Horario'), h('dd', null, `${r.inicio} a ${r.fin} (${horas(r.inicio, r.fin)})` + (S.salones.length > 1 ? ' · ' + salonDe(r.salonId) : '')),
       h('dt', null, 'Contacto'), h('dd', null, r.telefono ? h('a', { href: 'tel:' + r.telefono }, r.telefono) : '—', r.email ? [' · ', h('a', { href: 'mailto:' + r.email }, r.email)] : ''),
-      r.plan ? [h('dt', null, 'Plan'), h('dd', null, r.plan)] : '', h('dt', null, 'Invitados'), h('dd', null, r.personas || '—'), r.nota ? [h('dt', null, 'Nota'), h('dd', null, r.nota)] : '', h('dt', null, 'Origen'), h('dd', null, r.origen === 'manual' ? 'Cargada a mano' : 'Web'),
+      ...(r.plan ? ((r.planMonto > 0 && (r.ninosExtra || r.adultosExtra)) ? [h('dt', null, 'Combo'), h('dd', null, String(r.plan).replace(/ · pago total.*$/, '') + ' · ' + money(r.planMonto)), h('dt', null, 'Extras'), h('dd', null, [r.ninosExtra > 0 && r.ninosExtra + (r.ninosExtra > 1 ? ' niños' : ' niño') + ' extra', r.adultosExtra > 0 && r.adultosExtra + (r.adultosExtra > 1 ? ' adultos' : ' adulto') + ' extra'].filter(Boolean).join(' y ') + ' · ' + money(r.extrasMonto))] : [h('dt', null, 'Plan'), h('dd', null, r.plan)]) : []), r.ninoNombre ? [h('dt', null, 'Cumpleañero/a'), h('dd', null, r.ninoNombre + (r.ninoEdad ? ' · cumple ' + r.ninoEdad + ' años' : ''))] : '', h('dt', null, 'Invitados'), h('dd', null, r.personas || '—'), r.nota ? [h('dt', null, 'Nota'), h('dd', null, r.nota)] : '', h('dt', null, 'Origen'), h('dd', null, r.origen === 'manual' ? 'Cargada a mano' : 'Web'),
       r.estado === 'pendiente' && r.venceEn ? [h('dt', null, 'Vence'), h('dd', null, new Date(r.venceEn).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' }))] : '', h('dt', null, 'Código'), h('dd', null, h('b', { style: 'letter-spacing:.18em' }, r.codigo || r.id))),
     h('div', { class: 'money' }, h('div', null, h('b', null, money(r.total)), h('span', null, 'Total')), h('div', null, h('b', null, money(r.sena)), h('span', null, 'Seña')), h('div', null, h('b', null, money(r.pagado)), h('span', null, 'Pagado')), h('div', null, h('b', { class: r.saldo > 0 ? 'neg' : 'pos' }, money(r.saldo)), h('span', null, 'Saldo'))),
     h('div', { class: 'progress' }, h('i', { style: 'width:' + pct + '%' })),
@@ -240,6 +257,7 @@ async function detalle(id) {
     h('h3', { class: 'sec' }, 'Pagos'), d.pagos.length ? h('div', { class: 'list' }, d.pagos.map(p => h('div', { class: 'item static' }, h('div', { class: 'when' }, fcorta(p.fecha)), h('div', { class: 'main' }, h('b', null, money(p.monto)), h('span', { class: 'muted small' }, p.metodo + (p.nota ? ' · ' + p.nota : ''))),
       h('button', { class: 'icon', 'aria-label': 'Eliminar pago', onclick: e => { if (!confirm('¿Eliminar este pago?')) return; accion(e.target, async () => { await api('admin.pagoEliminar', { pagoId: p.id }); await refrescar(); detalle(id); }); } }, '🗑')))) : h('p', { class: 'muted small' }, 'Todavía no hay pagos.'),
     r.estado !== 'cancelada' && r.estado !== 'vencida' ? [h('h3', { class: 'sec' }, 'Registrar pago'), pf] : '',
+    r.estado !== 'cancelada' && r.estado !== 'vencida' ? [h('h3', { class: 'sec' }, 'Preparación del cumple'), h('p', { class: 'muted small', style: 'margin-top:0' }, 'La encargada ve el cumple solo cuando está confirmado, y puede marcarlo listo y anotar. Vos también.'), botonListo(r), bloqueNotas(id, d.notas)] : '',
     h('h3', { class: 'sec' }, 'Acciones'),
     h('div', { class: 'row' },
       r.estado === 'pendiente' ? h('button', { class: 'btn', onclick: e => accion(e.target, async () => { await api('admin.actualizarReserva', { id, estado: 'confirmada' }); toast('Reserva confirmada', 'ok'); await refrescar(); detalle(id); }) }, 'Confirmar sin pago') : '',
@@ -298,8 +316,8 @@ async function vReservas(main) {
     const f = filtros[S.reFiltro][1], filas = lista.filter(r => f(r) && (!q() || (r.nombre + r.telefono + r.email + r.id).toLowerCase().includes(q())));
     if (S.reFiltro === 'pas' || S.reFiltro === 'canc' || S.reFiltro === 'todas') filas.reverse();
     lst.replaceChildren(...(filas.length ? filas.map(r => h('button', { class: 'item', onclick: () => detalle(r.id) }, h('div', { class: 'when' }, fcorta(r.fecha).split(' ').slice(1).join(' '), h('small', null, DIAS[parse(r.fecha).getDay()] + ' ' + r.inicio)),
-      h('div', { class: 'main' }, h('b', null, r.nombre), h('span', { class: 'muted small' }, (S.salones.length > 1 ? salonDe(r.salonId) + ' · ' : '') + (r.personas ? r.personas + ' invitados' : '') + (r.origen === 'manual' ? ' · a mano' : ''))),
-      h('div', { style: 'text-align:right' }, h('span', { class: 'chip ' + r.estado }, r.estado), r.saldo > 0 && r.estado !== 'cancelada' && r.estado !== 'vencida' ? h('div', { class: 'small neg' }, 'Saldo ' + money(r.saldo)) : ''))) : [h('p', { class: 'empty' }, 'No hay reservas en esta vista.')]));
+      h('div', { class: 'main', style: barraSalon(r.salonId) }, h('b', null, r.nombre), h('span', { class: 'muted small' }, (S.salones.length > 1 ? salonDe(r.salonId) + ' · ' : '') + (r.personas ? r.personas + ' invitados' : '') + (r.origen === 'manual' ? ' · a mano' : ''))),
+      h('div', { style: 'text-align:right' }, h('span', { class: 'chip ' + r.estado }, r.estado), r.listo ? h('div', { class: 'small pos' }, '✓ Listo') : '', r.saldo > 0 && r.estado !== 'cancelada' && r.estado !== 'vencida' ? h('div', { class: 'small neg' }, 'Saldo ' + money(r.saldo)) : ''))) : [h('p', { class: 'empty' }, 'No hay reservas en esta vista.')]));
   };
   const seg = h('div', { class: 'seg' }, Object.entries(filtros).map(([k, [t]]) => h('button', { class: S.reFiltro === k ? 'on' : '', onclick: e => { S.reFiltro = k; seg.querySelectorAll('button').forEach(b => b.classList.remove('on')); e.target.classList.add('on'); pintar(); } }, t)));
   main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Reservas')), h('input', { type: 'search', placeholder: 'Buscar por nombre, teléfono o código', value: S.reQ, style: 'margin-bottom:.7rem', oninput: e => { S.reQ = e.target.value; pintar(); } }), seg, lst, fab(() => nuevaReserva({}))); pintar();
@@ -311,14 +329,14 @@ async function vCaja(main) {
   let c, res; try { [c, res] = await Promise.all([api('admin.caja', { mes: S.cajaMes }), api('admin.reservas', { desde: S.cajaMes + '-01', hasta: S.cajaMes + '-31' })]); } catch (e) { main.replaceChildren(h('p', { class: 'empty' }, e.message)); return; }
   const nom = {}; (c.pagos || []).forEach(p => { nom[p.reservaId] = ''; });
   let todas = []; try { todas = await api('admin.reservas', {}); } catch (e) {} todas.forEach(r => { nom[r.id] = r.nombre; });
-  const filas = [...c.pagos.map(p => ({ f: p.fecha, t: nom[p.reservaId] || 'Reserva', sub: 'Pago · ' + p.metodo + (p.nota ? ' · ' + p.nota : ''), m: p.monto, id: p.reservaId })), ...c.movimientos.map(x => ({ f: x.fecha, t: x.categoria || (x.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'), sub: x.descripcion, m: x.tipo === 'ingreso' ? x.monto : -x.monto, mov: x.id }))].sort((a, b) => (a.f < b.f ? 1 : -1));
+  const filas = [...c.pagos.map(p => ({ f: p.fecha, t: nom[p.reservaId] || 'Reserva', sub: 'Pago · ' + p.metodo + (p.nota ? ' · ' + p.nota : ''), m: p.monto, id: p.reservaId })), ...c.movimientos.map(x => ({ f: x.fecha, t: x.categoria || (x.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'), sub: x.descripcion + (x.estado === 'pendiente' ? ' · Pendiente de cobro' : ''), m: x.tipo === 'ingreso' ? x.monto : -x.monto, mov: x.estado === 'pendiente' ? '' : x.id, pend: x.estado === 'pendiente' }))].sort((a, b) => (a.f < b.f ? 1 : -1));
   const st = (t, v, cls) => h('div', { class: 'card stat' }, h('b', { class: cls || '' }, money(v)), h('span', null, t));
   main.replaceChildren(
     h('div', { class: 'bar' }, h('div', { class: 'row' }, h('button', { class: 'icon', onclick: () => { S.cajaMes = sumMes(S.cajaMes, -1); vCaja(main); } }, '‹'), h('h2', null, nomMes(S.cajaMes)), h('button', { class: 'icon', onclick: () => { S.cajaMes = sumMes(S.cajaMes, 1); vCaja(main); } }, '›')),
       h('div', { class: 'row' }, h('button', { class: 'btn soft sm', onclick: () => csv(filas) }, 'Exportar'), h('button', { class: 'btn sm', onclick: () => movimientoNuevo() }, '+ Movimiento'))),
     h('div', { class: 'stats' }, st('Cobrado en reservas', c.ingresosReservas), st('Otros ingresos', c.ingresosExtra), st('Egresos', c.egresos, 'neg'), st('Balance del mes', c.balance, c.balance >= 0 ? 'pos' : 'neg'), st('Saldos por cobrar', c.porCobrar)),
     Object.keys(c.porMetodo).length ? h('p', { class: 'muted small' }, 'Por medio: ' + Object.entries(c.porMetodo).map(([k, v]) => `${k} ${money(v)}`).join(' · ')) : '',
-    h('h3', { class: 'sec' }, 'Movimientos'), filas.length ? h('div', { class: 'list' }, filas.map(x => h('div', { class: 'item' + (x.id ? '' : ' static'), onclick: x.id ? () => detalle(x.id) : null }, h('div', { class: 'when' }, fcorta(x.f).split(' ').slice(1).join(' '), h('small', null, DIAS[parse(x.f).getDay()])), h('div', { class: 'main' }, h('b', null, x.t), h('span', { class: 'muted small' }, x.sub)), h('b', { class: x.m < 0 ? 'neg' : 'pos' }, money(x.m)),
+    h('h3', { class: 'sec' }, 'Movimientos'), filas.length ? h('div', { class: 'list' }, filas.map(x => h('div', { class: 'item' + (x.id ? '' : ' static'), onclick: x.id ? () => detalle(x.id) : null }, h('div', { class: 'when' }, fcorta(x.f).split(' ').slice(1).join(' '), h('small', null, DIAS[parse(x.f).getDay()])), h('div', { class: 'main' }, h('b', null, x.t), h('span', { class: 'muted small' }, x.sub)), x.pend ? h('div', { style: 'text-align:right' }, h('b', { class: 'muted' }, money(x.m)), h('div', null, h('span', { class: 'chip pendiente' }, 'Pendiente'))) : h('b', { class: x.m < 0 ? 'neg' : 'pos' }, money(x.m)),
       x.mov ? h('button', { class: 'icon', 'aria-label': 'Eliminar', onclick: e => { e.stopPropagation(); if (!confirm('¿Eliminar este movimiento?')) return; accion(e.target, async () => { await api('admin.movimientoEliminar', { id: x.mov }); vCaja(main); }); } }, '🗑') : ''))) : h('p', { class: 'empty' }, 'Sin movimientos este mes.'));
 }
 function csv(filas) {
@@ -353,21 +371,33 @@ async function vTurnos(main) {
     acc('salones', 'Salones y turnos', S.salones.length + (S.salones.length === 1 ? ' salón · ' : ' salones · ') + S.turnos.length + (S.turnos.length === 1 ? ' turno' : ' turnos'), h('div', { class: 'row', style: 'margin-bottom:.4rem' }, h('button', { class: 'btn soft sm', onclick: () => salonForm({}) }, '+ Salón')), ...bloques),
     acc('planes', 'Planes', pl.length + (pl.length === 1 ? ' plan' : ' planes'), h('div', { class: 'row', style: 'margin-bottom:.4rem' }, h('button', { class: 'btn sm', onclick: () => planForm({}) }, '+ Plan')),
     h('p', { class: 'muted small', style: 'margin-bottom:.5rem' }, 'Opcional. Si cargás planes, quien reserva elige día y horario y después un plan: el precio y la seña salen del plan. Sin planes, rige el precio de cada turno.'),
-    pl.length ? h('div', { class: 'list' }, pl.map(p => h('button', { class: 'item', onclick: () => planForm(p) }, h('div', { class: 'main' }, h('b', null, p.nombre), h('span', { class: 'muted small' }, rangoPlan(p) + ' · ' + sen(p) + (p.descripcion ? ' · ' + p.descripcion : ''))), p.activo ? '' : h('span', { class: 'chip' }, 'pausado')))) : h('p', { class: 'empty' }, 'Todavía no hay planes. Las reservas usan el precio del turno.')),
+    pl.length ? h('div', { class: 'list' }, pl.map(p => h('button', { class: 'item', onclick: () => planForm(p) }, h('div', { class: 'main' }, h('b', null, p.nombre), h('span', { class: 'muted small' }, rangoPlan(p) + ' · ' + sen(p) + ((p.ninos > 0 || p.adultos > 0) && !/niñ|adult/i.test(p.descripcion || '') ? ' · incluye ' + [p.ninos > 0 && p.ninos + ' niños', p.adultos > 0 && p.adultos + ' adultos'].filter(Boolean).join(' y ') : '') + (p.descripcion ? ' · ' + p.descripcion : ''))), p.activo ? '' : h('span', { class: 'chip' }, 'pausado')))) : h('p', { class: 'empty' }, 'Todavía no hay planes. Las reservas usan el precio del turno.'),
+      extrasForm(cfgPg)),
     acc('pagina', 'Página de planes', 'textos, fotos y preguntas', ...paginaPlanes(cfgPg, cont)),
     acc('galeria', 'Página de galería', nGal ? nGal + (nGal === 1 ? ' foto' : ' fotos') : 'fotos de ejemplo', ...galeriaPanel(cont)),
     acc('bloqueos', 'Días y turnos bloqueados', fut.length ? fut.length + (fut.length === 1 ? ' bloqueo' : ' bloqueos') : 'ninguno', h('div', { class: 'row', style: 'margin-bottom:.4rem' }, h('button', { class: 'btn sm', onclick: () => bloqueoNuevo() }, '+ Bloquear')),
     fut.length ? h('div', { class: 'list' }, fut.map(b => h('div', { class: 'item static' }, h('div', { class: 'main' }, h('b', null, b.hasta && b.hasta !== b.desde ? `${fcorta(b.desde)} → ${fcorta(b.hasta)}` : flarga(b.desde)), h('span', { class: 'muted small' }, (b.salonId === '*' ? 'Todos los salones' : salonDe(b.salonId)) + (b.turnoId !== '*' ? ' · un turno' : ' · todo el día') + (b.motivo ? ' · ' + b.motivo : ''))),
       h('button', { class: 'btn sm line', onclick: e => accion(e.target, async () => { await api('admin.desbloquear', { id: b.id }); refrescar(); }) }, 'Quitar')))) : h('p', { class: 'empty' }, 'No hay bloqueos cargados.')));
 }
+function extrasForm(c) {   /* precio de cada invitado extra (niño o adulto) sobre lo que incluye el combo: vale para todos los combos */
+  const f = h('form', { class: 'pay', style: 'margin-top:1rem', onsubmit: ev => { ev.preventDefault(); const v = Math.max(0, Math.round(Number(datos(f).extraPrecio) || 0)); accion($('button', f), async () => { await api('admin.guardarConfig', { valores: { extraPrecio: v } }); toast(v > 0 ? 'Precio del invitado extra guardado' : 'Ya no se ofrecen invitados extra', 'ok'); refrescar(); }); } },
+    h('span', { class: 'muted small', style: 'font-weight:600' }, 'Invitados extra'),
+    h('p', { class: 'muted small', style: 'margin:.2rem 0 .6rem' }, 'Lo que se cobra cada niño o adulto que se suma a lo que incluye el combo. Vacío = no se ofrecen extras.'),
+    h('div', { class: 'row', style: 'gap:.6rem;align-items:flex-end' }, campo('Precio por invitado extra $', inp('extraPrecio', { type: 'number', min: '0', inputmode: 'numeric', placeholder: '20000', value: Number(c && c.extraPrecio) > 0 ? c.extraPrecio : '' })), h('button', { class: 'btn sm' }, 'Guardar')));
+  return f;
+}
 function planForm(p) {
   const nuevo = !p.id;
-  const f = h('form', { onsubmit: ev => { ev.preventDefault(); const x = datos(f); accion($('button.btn.block', f), async () => { await api('admin.guardarPlan', { id: p.id, nombre: x.nombre, descripcion: x.descripcion, precio: x.precio, precios: Object.fromEntries(S.turnos.filter(t => String(x['pr_' + t.id] || '').trim() !== '').map(t => [t.id, x['pr_' + t.id]])), senaTipo: x.senaTipo, senaValor: x.senaValor, orden: x.orden, activo: x.activo }); toast('Plan guardado', 'ok'); cerrar(); refrescar(); }); } },
+  const f = h('form', { onsubmit: ev => { ev.preventDefault(); const x = datos(f); accion($('button.btn.block', f), async () => { await api('admin.guardarPlan', { id: p.id, nombre: x.nombre, descripcion: x.descripcion, precio: x.precio, precios: Object.fromEntries(S.turnos.filter(t => String(x['pr_' + t.id] || '').trim() !== '').map(t => [t.id, x['pr_' + t.id]])), senaTipo: x.senaTipo, senaValor: x.senaValor, orden: x.orden, activo: x.activo, salonId: x.salonId || '', descTotal: x.descTotal || 0, ninos: Number(x.ninos) || 0, adultos: Number(x.adultos) || 0 }); toast('Plan guardado', 'ok'); cerrar(); refrescar(); }); } },
     campo('Nombre del plan', inp('nombre', { required: true, placeholder: 'Combo Órbita', value: p.nombre || '' })), campo('Qué incluye (opcional)', h('textarea', { name: 'descripcion', rows: 3, placeholder: '4 horas, 3 animadores, mesa dulce…' }, p.descripcion || '')),
     h('div', { class: 'grid2' }, campo('Precio $', inp('precio', { type: 'number', min: '0', required: true, value: p.precio ?? '' })), campo('Seña', h('select', { name: 'senaTipo', value: p.senaTipo || 'pct' }, h('option', { value: 'pct' }, 'Porcentaje %'), h('option', { value: 'monto' }, 'Monto fijo $'), h('option', { value: 'ninguna' }, 'Sin seña ($0)')))),
+    S.salones.length > 1 ? campo('Salón donde se ofrece', h('select', { name: 'salonId', value: p.salonId || '' }, h('option', { value: '' }, 'Todos los salones'), ...S.salones.map(z => h('option', { value: z.id }, z.nombre)))) : '',
     S.turnos.length ? h('div', { class: 'pay', style: 'margin-bottom:1rem' }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Precio según el horario'), h('p', { class: 'muted small', style: 'margin:.2rem 0 .6rem' }, 'Si un horario cuesta distinto, ponelo acá. Si lo dejás vacío, vale el precio de arriba.'),
       ...S.turnos.filter(t => t.activo).map(t => campo((t.etiqueta || 'Turno') + ' ' + t.inicio + ' a ' + t.fin + ' · ' + [1, 2, 3, 4, 5, 6, 0].filter(d => String(t.dias).split(',').includes(String(d))).map(d => DIAS_L[d]).join(' ') + (S.salones.length > 1 ? ' · ' + salonDe(t.salonId) : ''), inp('pr_' + t.id, { type: 'number', min: '0', placeholder: String(p.precio ?? ''), value: p.precios && p.precios[t.id] != null ? p.precios[t.id] : '' })))) : '',
     h('div', { class: 'grid2' }, campo('Valor de la seña (30 = 30%)', inp('senaValor', { type: 'number', min: '0', value: p.senaValor ?? 30 })), campo('Orden', inp('orden', { type: 'number', value: p.orden || '' }))),
+    h('div', { class: 'grid2' }, campo('Niños que incluye', inp('ninos', { type: 'number', min: '0', max: '1000', inputmode: 'numeric', placeholder: '30', value: p.ninos || '' })), campo('Adultos que incluye', inp('adultos', { type: 'number', min: '0', max: '1000', inputmode: 'numeric', placeholder: '20', value: p.adultos || '' }))),
+    h('p', { class: 'muted small', style: 'margin:-.4rem 0 .9rem' }, 'Si los dejás vacíos, al reservar se pregunta la cantidad de invitados.'),
+    campo('Descuento si paga todo junto (% · vacío = sin descuento)', inp('descTotal', { type: 'number', min: '0', max: '90', value: p.descTotal || '' })),
     h('label', { class: 'row', style: 'margin-bottom:1rem' }, inp('activo', { type: 'checkbox', checked: p.activo !== false }), 'Plan activo (se puede elegir)'), h('button', { class: 'btn block' }, 'Guardar plan'),
     nuevo ? '' : h('button', { type: 'button', class: 'btn line block', style: 'margin-top:.6rem', onclick: e => { if (!confirm('¿Borrar este plan? Las reservas ya hechas no cambian.')) return; accion(e.target, async () => { await api('admin.borrarPlan', { id: p.id }); toast('Plan borrado', 'ok'); cerrar(); refrescar(); }); } }, 'Borrar plan'));
   sheet(nuevo ? 'Nuevo plan' : 'Editar plan', f);
@@ -406,7 +436,7 @@ function bloqueoNuevo(fecha) {
 /* ───── MI WEB (solo lectura: lo carga tuweeb en la hoja) ───── */
 const fanio = f => new Date(f + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' });
 async function vWeb(main) {
-  if (window.TEMA && TEMA.demoId) return vWebDemo(main);
+  if (window.TEMA && TEMA.demoId && (window.DEMO_BACKEND || TEMA.cliente)) return vWebDemo(main);
   cargando(main); let v; try { v = await api('admin.servicio'); } catch (e) { main.replaceChildren(h('p', { class: 'empty' }, e.message)); return; }
   const est = { pagado: ['Pagado', 'confirmada'], 'en cuotas': ['En cuotas', 'pendiente'], pendiente: ['Pendiente de pago', 'pendiente'] }[v.estado] || [v.estado, ''];
   const pct = v.precioTotal ? Math.min(100, Math.round(v.pagado / v.precioTotal * 100)) : 0;
@@ -475,7 +505,7 @@ function bloqueDominio(est) {
   };
   pintarRes();
   btn.addEventListener('click', buscar); q.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); buscar(); } });
-  return h('div', { class: 'card', style: 'margin-top:.6rem' }, h('b', { class: 'small' }, 'Buscá tu dominio'), h('div', { class: 'row', style: 'margin:.5rem 0' }, q, btn),
+  return h('div', { class: 'card', style: 'margin-top:.6rem' }, h('b', { class: 'small' }, 'Elegí tu dominio .com · gratis por un año'), h('div', { class: 'row', style: 'margin:.5rem 0' }, q, btn),
     est.dominio ? h('p', { class: 'small', style: 'color:var(--ok);margin:.2rem 0 .5rem' }, 'Dominio elegido: ' + est.dominio) : null, out);
 }
 function pantallaElegir(main, ped) {
@@ -545,6 +575,24 @@ async function verComprobante(btn, p, n) {
     document.body.append(ov);
   } catch (e) { toast(e.message, 'err'); } finally { btn.disabled = false; btn.textContent = t; }
 }
+/* Lo acordado en el admin (total de la venta) y lo cobrado: se muestra aunque la web no tenga productos cargados */
+function bloqueVenta(ped) {
+  const v = ped.venta; if (!v || !(v.acordado > 0)) return [];
+  const pagado = (ped.pagos || []).filter(p => p.estado === 'confirmado').reduce((t, p) => t + (Number(p.monto) || 0), 0), falta = Math.max(0, v.acordado - pagado), pct = Math.min(100, Math.round(pagado / v.acordado * 100));
+  return [h('div', { class: 'money', style: '--n:3' }, h('div', null, h('b', null, money(v.acordado)), h('span', null, 'Total')), h('div', null, h('b', null, money(pagado)), h('span', null, 'Pagado')), h('div', null, h('b', { class: falta > 0 ? 'neg' : 'pos' }, money(falta)), h('span', null, 'Falta'))),
+    h('div', { class: 'progress' }, h('i', { style: 'width:' + pct + '%' })),
+    v.resumen ? h('p', { class: 'small', style: 'margin:.6rem 0 0' }, v.resumen) : ''];
+}
+function bloquePagos(ped) {
+  return ped.pagos.length ? [h('h3', { class: 'sec' }, 'Tus pagos'), h('div', { class: 'list' }, ped.pagos.slice().reverse().map(p => {
+    const ch = { confirmado: ['Confirmado', 'confirmada'], revision: ['En revisión', 'pendiente'], rechazado: ['Rechazado', 'cancelada'] }[p.estado] || [p.estado, ''];
+    const ver = Array.from({ length: p.archivos || 0 }, (_, i) => h('button', { class: 'btn sm line', type: 'button', onclick: ev => verComprobante(ev.currentTarget, p, i) }, p.archivos > 1 ? 'Ver comprobante ' + (i + 1) : 'Ver comprobante'));
+    return h('div', { class: 'item static', style: 'flex-wrap:wrap' }, h('div', { class: 'main' }, h('b', null, money(p.monto)), h('span', { class: 'muted small' }, PROD_INFO[p.k] ? PROD_INFO[p.k].t : p.k), p.nota && p.nota !== 'Cargado por tuweeb' ? h('span', { class: 'small' }, p.nota) : null, ver.length ? h('div', { style: 'display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem' }, ver) : null), h('span', { class: 'chip ' + ch[1] }, ch[0]));
+  }))] : [];
+}
+function bloqueVenc(ped) {
+  return ((ped.venc || []).filter(v => !v.hecho).length ? [h('h3', { class: 'sec' }, 'Próximos pagos'), h('div', { class: 'list' }, ped.venc.filter(v => !v.hecho).sort((a, b) => a.fecha < b.fecha ? -1 : 1).map(v => { const d = Math.round((new Date(v.fecha + 'T12:00:00') - Date.now()) / 864e5); return h('div', { class: 'item static' }, h('div', { class: 'main' }, h('b', null, v.concepto), h('span', { class: 'muted small' }, new Date(v.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) + (v.monto ? ' · ' + money(v.monto) : ''))), h('span', { class: 'chip ' + (d < 0 ? 'cancelada' : d <= 10 ? 'pendiente' : '') }, d < 0 ? 'Vencido' : d === 0 ? 'Vence hoy' : d <= 10 ? 'En ' + d + (d === 1 ? ' día' : ' días') : 'Programado')); }))] : []);
+}
 function pantallaPedido(main, ped) {
   const pagables = ped.items.filter(i => i.falta > 0 && i.sugerido > 0);
   const items = ped.items.map(it => {
@@ -558,28 +606,32 @@ function pantallaPedido(main, ped) {
       it.nota ? h('p', { class: 'small muted' }, it.nota) : null,
       pend && (!pagables.length || (pagables.length === 1 && pagables[0].k === it.k)) ? bloquePago(main, ped, it) : null);
   });
-  const pagos = ped.pagos.length ? [h('h3', { class: 'sec' }, 'Tus pagos'), h('div', { class: 'list' }, ped.pagos.slice().reverse().map(p => {
-    const ch = { confirmado: ['Confirmado', 'confirmada'], revision: ['En revisión', 'pendiente'], rechazado: ['Rechazado', 'cancelada'] }[p.estado] || [p.estado, ''];
-    const ver = Array.from({ length: p.archivos || 0 }, (_, i) => h('button', { class: 'btn sm line', type: 'button', onclick: ev => verComprobante(ev.currentTarget, p, i) }, p.archivos > 1 ? 'Ver comprobante ' + (i + 1) : 'Ver comprobante'));
-    return h('div', { class: 'item static', style: 'flex-wrap:wrap' }, h('div', { class: 'main' }, h('b', null, money(p.monto)), h('span', { class: 'muted small' }, PROD_INFO[p.k] ? PROD_INFO[p.k].t : p.k), p.nota && p.nota !== 'Cargado por tuweeb' ? h('span', { class: 'small' }, p.nota) : null, ver.length ? h('div', { style: 'display:flex;gap:.4rem;flex-wrap:wrap;margin-top:.4rem' }, ver) : null), h('span', { class: 'chip ' + ch[1] }, ch[0]));
-  }))] : [];
-  main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Mi web')),
+  const pagos = bloquePagos(ped);
+  main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Mi web')), avisoPersonalizada(ped),
     h('p', { class: 'muted small', style: 'margin-bottom:.8rem' }, 'Acá ves lo que pediste y en qué está cada cosa. Se actualiza cuando confirmamos tus pagos.'),
     ...items, ...(pagables.length > 1 ? [bloquePago(main, ped, pagables)] : []),
-    ...((ped.venc || []).filter(v => !v.hecho).length ? [h('h3', { class: 'sec' }, 'Próximos pagos'), h('div', { class: 'list' }, ped.venc.filter(v => !v.hecho).sort((a, b) => a.fecha < b.fecha ? -1 : 1).map(v => { const d = Math.round((new Date(v.fecha + 'T12:00:00') - Date.now()) / 864e5); return h('div', { class: 'item static' }, h('div', { class: 'main' }, h('b', null, v.concepto), h('span', { class: 'muted small' }, new Date(v.fecha + 'T12:00:00').toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }) + (v.monto ? ' · ' + money(v.monto) : ''))), h('span', { class: 'chip ' + (d < 0 ? 'cancelada' : d <= 10 ? 'pendiente' : '') }, d < 0 ? 'Vencido' : d === 0 ? 'Vence hoy' : d <= 10 ? 'En ' + d + (d === 1 ? ' día' : ' días') : 'Programado')); }))] : []),
+    ...bloqueVenc(ped),
     ...pagos,
     ...(ped.dominio ? [h('p', { class: 'small', style: 'margin:.6rem 0' }, 'Tu dominio: ', h('b', null, ped.dominio))] : [dominioTarde(main, ped)]),
     notasPlanes(),
-    h('a', { class: 'btn line block', style: 'margin-top:1rem;text-align:center', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + WA_TUWEEB + '?text=' + encodeURIComponent('Hola! Tengo una consulta sobre mi demo (' + (TEMA.nombre || '') + ')') }, 'Escribirnos por WhatsApp'));
+    h('a', { class: 'btn line block', style: 'margin-top:1rem;text-align:center', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + WA_TUWEEB + '?text=' + encodeURIComponent('Hola! Tengo una consulta sobre mi web (' + (TEMA.nombre || '') + ')') }, 'Escribirnos por WhatsApp'));
 }
+/* Aviso en Mi web cuando el sitio fue personalizado a medida (se publica desde el editor): los cambios futuros se hacen con tuweeb */
+const avisoPersonalizada = ped => ped && ped.personalizada ? h('div', { class: 'card', style: 'margin:.6rem 0' }, h('b', null, 'Tu web es personalizada'), h('p', { class: 'small muted', style: 'margin:.3rem 0 0' }, 'Es una web hecha a tu medida. Para cambiarle algo (el 3D, textos, fotos), escribinos y lo hacemos nosotros: así no se rompe nada.')) : '';
 async function vWebDemo(main) {
   cargando(main); let ped; try { ped = await fabrica('pedido', { id: TEMA.demoId }, true); } catch (e) { main.replaceChildren(h('p', { class: 'empty' }, e.message), h('button', { class: 'btn soft', onclick: () => vWebDemo(main) }, 'Reintentar')); return; }
   if (ped.items.length) return pantallaPedido(main, ped);
+  if (TEMA.cliente) return main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Mi web'), h('span', { class: 'chip confirmada' }, 'Activa')),
+    h('p', { class: 'muted small', style: 'margin:.4rem 0 .8rem' }, ped.pagos.length || (ped.venc || []).length ? 'Tu sitio está publicado y funcionando. Acá ves los pagos y vencimientos que cargó tuweeb.' : 'Tu sitio está publicado y funcionando. Acá van a aparecer tus pagos y vencimientos.'), avisoPersonalizada(ped),
+    ...bloqueVenta(ped), ...bloqueVenc(ped), ...bloquePagos(ped), ...(ped.dominio ? [h('p', { class: 'small', style: 'margin:.6rem 0' }, 'Tu dominio: ', h('b', null, ped.dominio))] : []),
+    h('a', { class: 'btn line block', style: 'margin-top:1rem;text-align:center', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + WA_TUWEEB + '?text=' + encodeURIComponent('Hola! Tengo una consulta sobre mi web.') }, 'Escribir a tuweeb'));
   main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Mi web')),
     h('p', { class: 'muted small', style: 'margin-bottom:.8rem' }, 'Elegí tu plan. Pagás por transferencia, subís el comprobante acá y seguís todo el proceso desde esta pantalla.'),
     ...pantallaElegir(main, ped),
-    h('a', { class: 'btn line block', style: 'margin-top:1rem;text-align:center', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + WA_TUWEEB + '?text=' + encodeURIComponent('Hola! Tengo una consulta sobre mi demo (' + (TEMA.nombre || '') + ')') }, 'Escribirnos por WhatsApp'));
+    h('a', { class: 'btn line block', style: 'margin-top:1rem;text-align:center', target: '_blank', rel: 'noopener', href: 'https://wa.me/' + WA_TUWEEB + '?text=' + encodeURIComponent('Hola! Tengo una consulta sobre mi web (' + (TEMA.nombre || '') + ')') }, 'Escribirnos por WhatsApp'));
 }
+
+const cuandoJ = r => new Date(r).toLocaleString('es-AR', { dateStyle: 'short', timeStyle: 'short' });
 
 /* ───── AJUSTES ───── */
 /* Logo del negocio: se achica a PNG y se guarda en la ficha de tuweeb; de ahí lo toman el sitio, las reservas y este panel */
@@ -614,6 +666,8 @@ async function vAjustes(main) {
   const t = (n, l, p) => campo(l, inp(n, { value: c[n], ...p })), chk = (n, l) => h('label', { class: 'row', style: 'margin-bottom:.7rem' }, inp(n, { type: 'checkbox', checked: c[n] }), l);
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); const x = datos(f); ['mesesAnticipacion', 'antelacionHoras', 'holdHorasTransferencia', 'maxPendientesPorContacto'].forEach(k => { x[k] = Number(x[k]); }); accion($('button.btn.block', f), async () => { await api('admin.guardarConfig', { valores: x }); S.pub = await llamar('config', {}, 'get'); marca(); toast('Ajustes guardados', 'ok'); render(); }); } },
     h('h3', { class: 'sec' }, 'Tu negocio'), t('nombre', 'Nombre', { required: true }), (window.TEMA && TEMA.cliente ? logoSubir() : t('logoUrl', 'Logo (dirección de la imagen)', { placeholder: 'https://…/logo.png' })), t('colorPrincipal', 'Color principal', { type: 'color' }), t('whatsapp', 'WhatsApp (con código de país, solo números)', { placeholder: '5491155551234' }), t('direccion', 'Dirección'), t('mapsUrl', 'Link de "Cómo llegar" (Google Maps)'),
+    h('h3', { class: 'sec' }, 'Opiniones de Google Maps'), h('p', { class: 'muted small' }, 'Si querés mostrar tus opiniones en la página de planes, cargá los datos y prendé el interruptor. El botón «Ver las opiniones» usa el link de Google Maps de arriba. Si no lo prendés, no se ve nada.'), chk('pgOpiniones', 'Mostrar las opiniones en mi web'),
+    h('div', { class: 'grid2' }, t('pgOpinionesPuntaje', 'Puntuación', { placeholder: '4,9' }), t('pgOpinionesCantidad', 'Opiniones', { placeholder: '129' })),
     h('h3', { class: 'sec' }, 'Cobro por transferencia'), chk('pagoTransferencia', 'Aceptar reservas con pago por transferencia'), t('transferTitular', 'Titular de la cuenta'), t('transferAlias', 'Alias'), t('transferCbu', 'CBU / CVU'), t('transferBanco', 'Banco o billetera'), t('transferNota', 'Mensaje para el cliente (opcional)'),
     h('h3', { class: 'sec' }, 'Reglas de reserva'), h('div', { class: 'grid2' }, t('mesesAnticipacion', 'Hasta cuántos meses antes se puede reservar', { type: 'number', min: '1' }), t('antelacionHoras', 'Mínimo de horas de anticipación', { type: 'number', min: '0' })),
     h('div', { class: 'grid2' }, t('holdHorasTransferencia', 'Horas que se guarda el turno esperando la transferencia', { type: 'number', min: '1' }), t('maxPendientesPorContacto', 'Máx. reservas pendientes por persona', { type: 'number', min: '1' })), chk('autoConfirmarSinSena', 'Si el turno no tiene seña, confirmarlo automáticamente'),
@@ -625,10 +679,98 @@ async function vAjustes(main) {
     campo('Mail nuevo (es tu usuario para entrar)', inp('email', { type: 'email', required: true, autocomplete: 'email' })), campo('Tu clave actual', inp('clave', { type: 'password', required: true, autocomplete: 'current-password' })), h('button', { class: 'btn line' }, 'Cambiar mi mail'));
   const ios = /iphone|ipad/i.test(navigator.userAgent) && !navigator.standalone;
   const app = S.instalar ? h('button', { class: 'btn soft', onclick: async () => { S.instalar.prompt(); await S.instalar.userChoice; S.instalar = null; render(); } }, '📲 Instalar como app') : ios ? h('p', { class: 'muted small' }, '📲 Para instalar en iPhone: tocá el botón Compartir de Safari y elegí "Agregar a inicio".') : h('p', { class: 'muted small' }, 'Si tu navegador lo permite, vas a ver acá el botón para instalar el panel como app.');
-  main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Ajustes')), h('div', { class: 'card' }, app), f, h('h3', { class: 'sec' }, 'Seguridad'), h('div', { class: 'card' }, h('p', { class: 'muted small' }, 'Tu usuario es tu mail: ' + S.user.email + '. Para cambiarlo alcanza con tu clave actual.'), ce, h('h4', { style: 'margin:1.2rem 0 .4rem' }, 'Cambiar clave'), cf));
+  main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Ajustes')), h('div', { class: 'card' }, app), f, h('h3', { class: 'sec' }, 'Encargada'), bloqueEncargada(), h('h3', { class: 'sec' }, 'Seguridad'), h('div', { class: 'card' }, h('p', { class: 'muted small' }, 'Tu usuario es tu mail: ' + S.user.email + '. Para cambiarlo alcanza con tu clave actual.'), ce, h('h4', { style: 'margin:1.2rem 0 .4rem' }, 'Cambiar clave'), cf));
 }
 
 iniciar().catch(e => { $app().replaceChildren(h('p', { class: 'empty' }, 'No se pudo cargar el panel: ' + e.message)); });
+
+/* ───── ENCARGADA: usuario que solo ve los cumples confirmados que vienen (sin plata ni teléfonos), los deja listos y anota ───── */
+const quienNota = n => n.autorNombre || (n.rol === 'encargada' ? 'Encargada' : 'Administración');
+/** Anotaciones de una reserva: las ven y las editan la dueña y la encargada. */
+function bloqueNotas(reservaId, notas0, alCambiar) {
+  const cont = h('div', { class: 'notas' }); let ls = notas0 || [];
+  const nueva = h('form', { class: 'nota-nueva', onsubmit: ev => { ev.preventDefault(); const t = nueva.elements.texto; if (!t.value.trim()) return; accion($('button', nueva), async () => { ls = await api('admin.notaGuardar', { reservaId, texto: t.value }); t.value = ''; pintar(); if (alCambiar) alCambiar(ls); }); } },
+    h('textarea', { name: 'texto', rows: '2', maxlength: '600', placeholder: 'Escribí una anotación…' }), h('button', { class: 'btn sm' }, 'Agregar'));
+  const fila = n => {
+    const box = h('div', { class: 'nota' });
+    const ver = () => box.replaceChildren(h('div', { class: 'nota-t' }, n.texto),
+      h('div', { class: 'nota-p' }, h('span', { class: 'muted small' }, quienNota(n) + ' · ' + cuandoJ(n.creada) + (n.editada ? ' · editada' : '')),
+        h('span', { class: 'nota-b' }, h('button', { class: 'icon', type: 'button', 'aria-label': 'Editar anotación', onclick: () => editar() }, '✎'),
+          h('button', { class: 'icon', type: 'button', 'aria-label': 'Borrar anotación', onclick: e => { if (!confirm('¿Borrar esta anotación?')) return; accion(e.currentTarget, async () => { ls = await api('admin.notaBorrar', { id: n.id }); pintar(); if (alCambiar) alCambiar(ls); }); } }, '🗑'))));
+    const editar = () => {
+      const ta = h('textarea', { rows: '3', maxlength: '600' }); ta.value = n.texto;
+      box.replaceChildren(ta, h('div', { class: 'row', style: 'margin-top:.5rem' }, h('button', { class: 'btn sm', type: 'button', onclick: e => { if (!ta.value.trim()) return; accion(e.currentTarget, async () => { ls = await api('admin.notaGuardar', { reservaId, id: n.id, texto: ta.value }); pintar(); if (alCambiar) alCambiar(ls); }); } }, 'Guardar'), h('button', { class: 'btn sm soft', type: 'button', onclick: ver }, 'Cancelar'))); ta.focus();
+    };
+    ver(); return box;
+  };
+  const pintar = () => cont.replaceChildren(...(ls.length ? ls.map(fila) : [h('p', { class: 'muted small', style: 'margin:.2rem 0 .7rem' }, 'Todavía no hay anotaciones.')]), nueva);
+  pintar(); return cont;
+}
+/** Botón grande «Marcar como listo» / «✓ Listo» (lo usan la encargada y la dueña). */
+function botonListo(r, alCambiar) {
+  const b = h('button', { type: 'button', class: 'btn block listo' });
+  const pintar = () => { b.classList.toggle('on', !!r.listo); b.textContent = r.listo ? '✓ Listo' + (r.listoPor ? ' · ' + r.listoPor : '') + ' · tocá para desmarcar' : 'Marcar como listo'; };
+  b.onclick = async () => { b.disabled = true; try { const x = await api('admin.encListo', { id: r.id, listo: !r.listo }); r.listo = x.listo; r.listoPor = x.listoPor; pintar(); if (alCambiar) alCambiar(); } catch (e) { toast(e.message, 'err'); } finally { b.disabled = false; } };
+  pintar(); return b;
+}
+function renderEncargada() {
+  const main = h('main', { class: 'wrap', id: 'vista' });
+  $app().replaceChildren(volverBtn(), h('header', { class: 'top' }, h('span', { class: 'back-sp' }), h('div', { class: 'name' }, S.pub.nombre), h('button', { class: 'icon', title: 'Salir', 'aria-label': 'Salir', onclick: () => salir() }, '⎋')), main, firma());
+  vEncargada(main);
+  if (!window.__encVis) { window.__encVis = true; document.addEventListener('visibilitychange', () => { const m = $('#vista'); if (document.visibilityState === 'visible' && S.user && S.user.rol === 'encargada' && m && !sheetEl && ![...m.querySelectorAll('textarea')].some(t => t.value.trim())) { cargandoSilencioso = true; vEncargada(m); } }); }   // al volver a abrir la app se actualiza sola, sin pisar lo que está escribiendo
+}
+async function vEncargada(main) {
+  cargando(main); let ls; try { ls = await api('admin.encReservas'); } catch (e) { if (e.codigo === 'NO_AUTORIZADO') return salir(true); main.replaceChildren(h('p', { class: 'empty' }, e.message)); return; }
+  S.encFiltro = S.encFiltro || 'prep';
+  const filtros = { prep: ['Por preparar', r => !r.listo], listo: ['Listos', r => r.listo], todos: ['Todos', () => true] }, lst = h('div');
+  const tarjeta = r => {
+    const chip = h('span', { class: 'chip confirmada' }, 'Listo'), marca = () => { chip.style.display = r.listo ? '' : 'none'; };
+    const pl = (n, s, p) => n > 0 ? n + ' ' + (n > 1 ? p : s) : '';
+    const incl = [pl(r.planNinos, 'niño', 'niños'), pl(r.planAdultos, 'adulto', 'adultos')].filter(Boolean).join(' y '), extras = [pl(r.ninosExtra, 'niño extra', 'niños extra'), pl(r.adultosExtra, 'adulto extra', 'adultos extra')].filter(Boolean).join(' · ');
+    const fila = (t, v) => v ? [h('dt', null, t), h('dd', null, v)] : [];
+    const card = h('div', { class: 'card enc', style: barraSalon(r.salonId) },
+      h('div', { class: 'row', style: 'justify-content:space-between;align-items:flex-start' }, h('div', null, h('b', { class: 'enc-h' }, r.inicio + ' a ' + r.fin + ' hs'), h('div', { class: 'muted small' }, r.salon)), chip),
+      h('dl', { class: 'kv' }, ...fila('Cumpleañero', r.ninoNombre ? r.ninoNombre + (r.ninoEdad ? ' · ' + r.ninoEdad + (r.ninoEdad > 1 ? ' años' : ' año') : '') : ''), ...fila('Familia', r.cliente), ...fila('Combo', r.plan), ...fila('Incluye', incl), ...fila('Extras', extras), ...fila('Invitados', r.personas ? String(r.personas) : ''), ...fila('Nota del cliente', r.nota)),
+      r.planDetalle ? h('p', { class: 'muted small', style: 'margin:0 0 .8rem' }, r.planDetalle) : '',
+      botonListo(r, marca), h('h4', { class: 'enc-sub' }, 'Anotaciones'), bloqueNotas(r.id, r.notas));
+    marca(); return card;
+  };
+  const pintar = () => {
+    const filas = ls.filter(filtros[S.encFiltro][1]), dias = {}; filas.forEach(r => { (dias[r.fecha] = dias[r.fecha] || []).push(r); });
+    lst.replaceChildren(...(filas.length ? Object.keys(dias).sort().map(f => [h('h3', { class: 'sec' }, flarga(f) + (f === hoy() ? ' · hoy' : '')), ...dias[f].map(tarjeta)]).flat()
+      : [h('p', { class: 'empty' }, ls.length ? (S.encFiltro === 'prep' ? 'No queda nada por preparar. ¡Todo listo!' : 'No hay cumples en esta vista.') : 'Todavía no hay cumples confirmados por venir.')]));
+  };
+  const seg = h('div', { class: 'seg' }, Object.entries(filtros).map(([k, [t]]) => h('button', { class: S.encFiltro === k ? 'on' : '', onclick: e => { S.encFiltro = k; seg.querySelectorAll('button').forEach(b => b.classList.remove('on')); e.target.classList.add('on'); pintar(); } }, t)));
+  main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Cumples que vienen'), h('button', { class: 'btn sm soft', onclick: e => accion(e.currentTarget, () => vEncargada(main)) }, 'Actualizar')),
+    h('p', { class: 'muted small', style: 'margin:0 0 .8rem' }, 'Ves los cumples confirmados que todavía no pasaron. Marcá «listo» cuando esté todo preparado y dejá anotaciones.'), seg, lst); pintar();
+}
+/** En Ajustes (dueña): crear el acceso de la encargada, cambiarle la clave o quitárselo. */
+const claveNueva = () => { const A = 'abcdefghjkmnpqrstuvwxyz23456789', r = crypto.getRandomValues(new Uint32Array(10)); return [...r].map(n => A[n % A.length]).join(''); };
+function bloqueEncargada() {
+  const cont = h('div', { class: 'card' }, h('p', { class: 'muted small' }, 'Cargando…'));
+  const pintar = async () => {
+    let ls; try { ls = await api('admin.encargadas'); } catch (e) { cont.replaceChildren(h('p', { class: 'muted small' }, e.message)); return; }
+    cont.replaceChildren(h('p', { class: 'muted small', style: 'margin-top:0' }, 'La encargada entra con su mail y su clave. Ve solo los cumples confirmados que todavía no pasaron (sin precios ni teléfonos), los marca como listos y deja anotaciones.'),
+      ...ls.map(x => h('div', { class: 'item static', style: 'flex-wrap:wrap;row-gap:.6rem;margin-bottom:.6rem' }, h('div', { class: 'main', style: 'flex:1 1 100%' }, h('b', null, x.nombre || 'Encargada'), h('span', { class: 'muted small' }, x.email)),
+        h('button', { class: 'btn sm soft', onclick: () => formEnc(x) }, 'Cambiar clave'),
+        h('button', { class: 'btn sm bad', onclick: e => { if (!confirm('¿Sacarle el acceso a ' + (x.nombre || x.email) + '?')) return; accion(e.currentTarget, async () => { await api('admin.encargadaQuitar', { email: x.email }); toast('Acceso eliminado', 'ok'); pintar(); }); } }, 'Quitar acceso'))),
+      h('button', { class: 'btn soft block', onclick: () => formEnc(null) }, ls.length ? '+ Agregar otra encargada' : '+ Crear acceso para la encargada'));
+  };
+  const formEnc = x => {
+    const f = h('form', { onsubmit: ev => { ev.preventDefault(); const d = datos(f); accion($('button.block', f), async () => { const email = x ? x.email : d.email, nombre = x ? x.nombre : d.nombre; await api('admin.encargadaGuardar', { email, nombre, clave: d.clave }); pintar(); datosEnc(email, nombre, d.clave); }); } },
+      x ? h('p', { class: 'muted small' }, 'Acceso de ' + (x.nombre || x.email) + ' (' + x.email + '). Elegí una clave nueva; la anterior deja de servir.') : [campo('Nombre', inp('nombre', { required: true, placeholder: 'Ej: Lucía', maxlength: '60' })), campo('Mail (es su usuario para entrar)', inp('email', { type: 'email', required: true, autocomplete: 'off' }))],
+      campo('Clave (mínimo 8 caracteres)', h('div', { class: 'row' }, inp('clave', { required: true, minlength: '8', value: claveNueva(), autocomplete: 'off', style: 'flex:1' }), h('button', { type: 'button', class: 'btn sm soft', onclick: () => { f.elements.clave.value = claveNueva(); } }, 'Otra'))),
+      h('button', { class: 'btn block' }, x ? 'Guardar clave nueva' : 'Crear acceso'));
+    sheet(x ? 'Cambiar clave' : 'Acceso de la encargada', f);
+  };
+  const datosEnc = (email, nombre, clave) => {
+    const link = location.href.split('?')[0].split('#')[0], txt = 'Hola' + (nombre ? ' ' + nombre : '') + '! Tu acceso para ver los cumples de ' + S.pub.nombre + ':\nLink: ' + link + '\nMail: ' + email + '\nClave: ' + clave;
+    sheet('Acceso listo', h('div', null, h('p', null, 'Pasale estos datos a la encargada. La clave no se vuelve a mostrar: si se pierde, generás una nueva.'),
+      h('dl', { class: 'kv' }, h('dt', null, 'Link'), h('dd', { style: 'word-break:break-all' }, link), h('dt', null, 'Mail'), h('dd', null, email), h('dt', null, 'Clave'), h('dd', null, h('b', { style: 'letter-spacing:.08em' }, clave))),
+      h('div', { class: 'row' }, h('button', { class: 'btn', onclick: () => { try { navigator.clipboard.writeText(txt); toast('Copiado', 'ok'); } catch (e) { toast('No se pudo copiar', 'err'); } } }, 'Copiar datos'), h('a', { class: 'btn soft', href: 'https://wa.me/?text=' + encodeURIComponent(txt), target: '_blank', rel: 'noopener' }, 'Mandar por WhatsApp'))));
+  };
+  pintar(); return cont;
+}
 
 /* ───── Página de planes: todo lo que ve el cliente se edita acá ───── */
 const CAMPOS_PG = [
