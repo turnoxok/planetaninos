@@ -512,6 +512,28 @@
   .scroll-spacer { width: 100%; }
 
   .app-root--hint-off .scroll-hint { opacity: 0; pointer-events: none; }
+  /* Indicador de scroll nuevo: píldora de vidrio con un dedo/rueda que se mueve y el texto. Aparece cuando suena la música (o a los pocos segundos). */
+  .scroll-hint.sh2 { display: flex; flex-direction: row; align-items: center; gap: .7rem; padding: .6rem 1.15rem .6rem .75rem; border-radius: 999px;
+    background: rgba(18, 14, 34, .42); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3);
+    border: 1px solid rgba(255,255,255,.28); box-shadow: 0 10px 30px rgba(0,0,0,.22); opacity: 0; transform: translate(-50%, 12px);
+    transition: opacity .8s ease, transform .8s cubic-bezier(.2,.8,.2,1); animation: none; }
+  body.wb-cue .scroll-hint.sh2 { opacity: 1; transform: translate(-50%, 0); }
+  .app-root--hint-off .scroll-hint.sh2, body.app-root--hint-off .scroll-hint.sh2 { opacity: 0 !important; }
+  .sh2 .sh-ico { position: relative; width: 22px; height: 34px; flex: none; }
+  .sh2 .sh-track { position: absolute; left: 50%; top: 2px; bottom: 2px; width: 2px; margin-left: -1px; border-radius: 2px; background: linear-gradient(to top, rgba(255,255,255,0), rgba(255,255,255,.55)); }
+  .sh2 .sh-dot { position: absolute; left: 50%; bottom: 2px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 4px rgba(255,255,255,.18), 0 2px 8px rgba(0,0,0,.35); animation: shSwipe 1.8s cubic-bezier(.45,0,.2,1) infinite; }
+  .sh2 .sh-mouse { position: absolute; inset: 2px 2px; border: 2px solid #fff; border-radius: 11px; }
+  .sh2 .sh-mouse::after { content: ""; position: absolute; left: 50%; top: 6px; width: 3px; height: 7px; margin-left: -1.5px; border-radius: 2px; background: #fff; animation: wbRueda 1.6s ease-in-out infinite; }
+  .sh2 .sh-txt { color: #fff; font-size: .82rem; font-weight: 600; letter-spacing: .06em; white-space: nowrap; text-shadow: 0 1px 4px rgba(0,0,0,.3); }
+  @media (max-width: 760px) { .scroll-hint.sh2 { bottom: calc(env(safe-area-inset-bottom, 0px) + 13vh + 132px); } }
+  @keyframes shSwipe { 0% { transform: translateY(0); opacity: 0; } 15% { opacity: 1; } 70% { transform: translateY(-20px); opacity: 1; } 100% { transform: translateY(-22px); opacity: 0; } }
+  /* flechita sutil que señala el botón de música hasta que suena */
+  .music-tip { position: absolute; left: 50%; bottom: calc(100% + 6px); width: 34px; margin-left: -17px; pointer-events: none; opacity: 0; transition: opacity .6s ease; }
+  .music .music-tip svg { display: block; width: 34px; height: 30px; overflow: visible; filter: drop-shadow(0 2px 4px rgba(0,0,0,.35)); animation: muTip 1.6s ease-in-out infinite; }
+  .music .music-tip path { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+  .music.tip-on .music-tip { opacity: .95; }
+  @keyframes muTip { 0%, 100% { transform: translateY(-3px); } 50% { transform: translateY(3px); } }
+  @media (prefers-reduced-motion: reduce) { .sh2 .sh-dot, .music .music-tip svg { animation: none; } }
 
   .scene-canvas { position: absolute; inset: 0; }
   /* Columna 9:16: la escena se ve SIEMPRE con la composición del visor 9:16 del editor. En celular (más angosto o igual a 9:16)
@@ -1428,11 +1450,22 @@ function useMobileSnap() {
 
 /* Las flechas de "scroll" del inicio se apagan después de unos 4 gestos de scroll (ráfagas separadas por una pausa). */
 (function () {
-  let n = 0, last = 0, y0 = null;
-  window.addEventListener("scroll", () =&gt; {
-    const y = window.scrollY; if (y0 === null) y0 = y; if (Math.abs(y - y0) &lt; 4) return;
-    const t = Date.now(); if (t - last &gt; 450) { n++; if (n &gt;= 4) document.body.classList.add("app-root--hint-off"); } last = t; y0 = y;
-  }, { passive: true });
+  /* Cartel de scroll: "Deslizá para descubrir" → al 1er gesto "Seguí deslizando" → al 3er gesto se va.
+     Una vez que se fue, no vuelve. */
+  /* Se cuentan gestos de verdad (cada deslizada del dedo, cada tanda de rueda o tecla), no eventos de scroll: con el
+     desplazamiento suave varias deslizadas seguidas se juntaban en una sola y el cartel no se iba. Al 3er gesto se va para siempre. */
+  let n = 0, last = 0, ty = null;
+  const toque = typeof IS_TOUCH_DEVICE !== "undefined" ? IS_TOUCH_DEVICE : ("ontouchstart" in window);
+  const txt = (t) =&gt; { const el = document.querySelector(".scroll-hint .sh-txt"); if (el) el.textContent = t; };
+  const ocultar = () =&gt; document.body.classList.add("app-root--hint-off");
+  const gesto = () =&gt; { if (n &gt;= 3) return; n++; if (n === 1) { txt(toque ? "Seguí deslizando" : "Seguí scrolleando"); document.body.classList.add("wb-cue"); } if (n &gt;= 3) ocultar(); };
+  window.addEventListener("touchstart", (e) =&gt; { ty = e.touches &amp;&amp; e.touches[0] ? e.touches[0].clientY : null; }, { passive: true, capture: true });
+  window.addEventListener("touchend", (e) =&gt; { const t = e.changedTouches &amp;&amp; e.changedTouches[0]; if (ty != null &amp;&amp; t &amp;&amp; Math.abs(t.clientY - ty) &gt; 30) gesto(); ty = null; }, { passive: true, capture: true });
+  window.addEventListener("wheel", (e) =&gt; { const t = Date.now(); if (Math.abs(e.deltaY) &gt; 2 &amp;&amp; t - last &gt; 450) gesto(); if (Math.abs(e.deltaY) &gt; 2) last = t; }, { passive: true, capture: true });
+  window.addEventListener("keydown", (e) =&gt; { if (/^(ArrowDown|ArrowUp|PageDown|PageUp| |Spacebar)$/.test(e.key)) gesto(); }, { capture: true });
+  /* el indicador de scroll aparece cuando suena la música; si no hay música (o nadie la toca), igual aparece a los pocos segundos de terminar la carga */
+  const mirar = () =&gt; { if (document.querySelector(".ldr")) { setTimeout(mirar, 500); return; } let conMusica = false; try { conMusica = !!(MUSIC.enabled &amp;&amp; MUSIC.url); } catch (e) {} setTimeout(() =&gt; document.body.classList.add("wb-cue"), conMusica ? 7000 : 1500); };
+  setTimeout(mirar, 800);
 })();
 function useArrowKeyScroll(step = 140) {
   useEffect(() =&gt; {
@@ -2978,6 +3011,7 @@ function sampleObjectKeyframes(keyframes, progress) {
     bl: lerp(a.bl || 0, b.bl || 0, t),
     sm: a.sm || b.sm ? smokeLerp(a.sm, b.sm, t) : null,
     bn: a.bn || b.bn ? boneLerp(a.bn, b.bn, t) : null,
+    act: t &gt;= 0.999 ? (b.act || "") : (a.act || ""), vel: t &gt;= 0.999 ? (b.vel ?? 1) : (a.vel ?? 1), at: t,
     fade: fadeStateFor(a, b, t),
   };
 }
@@ -3879,6 +3913,148 @@ function boneLerp(a, b, t) {
   });
   return out;
 }
+/* Acciones de personajes (animaciones Mixamo): correr, subir escalera, saltar, sentado, saludar, bailar.
+   Cada pose de un personaje puede tener una "acción" que hace desde esa pose hasta la siguiente. Correr y escalera van al
+   ritmo de lo que avanza el personaje (no patina), saltar hace un salto en el tramo y las demás se repiten solas.
+   Las animaciones se pasan al esqueleto del personaje por giros relativos al reposo (sirve aunque el muñeco sea distinto). */
+const ANIM_BASE = "./assets/anim/";
+const ANIM_GIRO = false;
+const ANIM_LIB = {
+  correr: { f: "Running", loco: 4.7, label: "Correr" },
+  escalera: { f: "Running_Up_Stairs", loco: 1.3, label: "Subir escalera" },
+  saltar: { f: "Jump", seg: true, label: "Saltar" },
+  sentado: { f: "Sitting_Clap", label: "Sentado aplaudiendo" },
+  saludar: { f: "Waving", label: "Saludar" },
+  bailar: { f: "Swing_Dancing", label: "Bailar" },
+  bailar2: { f: "Swing_Dancing_1", label: "Bailar 2" },
+};
+const ANIM_CACHE = {};
+function animLoad(name) {
+  const d = ANIM_LIB[name];
+  if (!d) return null;
+  let e = ANIM_CACHE[name];
+  if (!e) {
+    e = ANIM_CACHE[name] = { ready: false };
+    fetch(ANIM_BASE + d.f + ".json").then((r) =&gt; r.json()).then((C) =&gt; {
+      const tr = {};
+      C.tracks.forEach((t) =&gt; { const p = t.n.split("."); (tr[p[0]] = tr[p[0]] || {})[p[1]] = { t: t.t, v: t.v }; });
+      const order = Object.keys(C.rest), restWS = {};
+      order.forEach((n) =&gt; { const r = C.rest[n], q = new THREE.Quaternion().fromArray(r.q); restWS[n] = r.par &amp;&amp; restWS[r.par] ? restWS[r.par].clone().multiply(q) : q; });
+      const restWSi = {}; order.forEach((n) =&gt; { restWSi[n] = restWS[n].clone().invert(); });
+      const SW = {}; order.forEach((n) =&gt; { SW[n] = new THREE.Quaternion(); });
+      Object.assign(e, { ready: true, C, tr, order, restWSi, SW, dur: C.dur || 1, d });
+    }).catch(() =&gt; { delete ANIM_CACHE[name]; });
+  }
+  return e.ready ? e : null;
+}
+function animIdx(T, t) {
+  if (t &lt;= T[0]) return [0, 0];
+  const n = T.length - 1;
+  if (t &gt;= T[n]) return [n, 0];
+  let lo = 0, hi = n;
+  while (hi - lo &gt; 1) { const m = (lo + hi) &gt;&gt; 1; if (T[m] &lt;= t) lo = m; else hi = m; }
+  return [lo, (t - T[lo]) / ((T[lo + 1] - T[lo]) || 1)];
+}
+function animRig(scene) {
+  scene.updateWorldMatrix(true, true);
+  const key = (n) =&gt; String(n || "").replace(/[:\s]/g, "");
+  const bones = {};
+  scene.traverse((o) =&gt; { if (o.isBone &amp;&amp; /mixamorig/i.test(o.name)) bones[key(o.name)] = o; });
+  if (!bones.mixamorigHips) return null;
+  const inv = new THREE.Matrix4().copy(scene.matrixWorld).invert();
+  const rootQi = new THREE.Quaternion(); scene.getWorldQuaternion(rootQi); rootQi.invert();
+  const depth = (b) =&gt; { let d = 0; for (let p = b.parent; p; p = p.parent) d++; return d; };
+  const order = Object.keys(bones).sort((a, b) =&gt; depth(bones[a]) - depth(bones[b]));
+  const restL = {}, restM = {}, par = {}, parQ = {}, tmpL = {}, M = {}, posM = {};
+  order.forEach((k) =&gt; {
+    const b = bones[k], q = new THREE.Quaternion();
+    restL[k] = b.quaternion.clone(); b.getWorldQuaternion(q); restM[k] = rootQi.clone().multiply(q);
+    const pk = b.parent &amp;&amp; key(b.parent.name);
+    if (pk &amp;&amp; bones[pk]) par[k] = pk; else { const pq = new THREE.Quaternion(); if (b.parent) b.parent.getWorldQuaternion(pq); parQ[k] = rootQi.clone().multiply(pq); }
+    tmpL[k] = new THREE.Quaternion(); M[k] = new THREE.Quaternion();
+    posM[k] = new THREE.Vector3(); b.getWorldPosition(posM[k]); posM[k].applyMatrix4(inv);
+  });
+  const hip = bones.mixamorigHips, hipM = new THREE.Vector3();
+  hip.getWorldPosition(hipM); hipM.applyMatrix4(inv);
+  const MpInv = new THREE.Matrix4().multiplyMatrices(inv, hip.parent.matrixWorld).invert();
+  return { bones, order, restL, restM, par, parQ, tmpL, M, posM, corr: {}, hipM, hipRest: hip.position.clone(), MpInv, phase: 0, w: 0, cur: "", yaw: 0, t0: Math.random() * 10, prev: null };
+}
+const _aY = new THREE.Vector3(0, 1, 0), _aq3 = new THREE.Quaternion(), _aq = new THREE.Quaternion(), _aq2 = new THREE.Quaternion(), _av = new THREE.Vector3(), _av2 = new THREE.Vector3(), _ae = new THREE.Euler();
+function animCorr(A, e) {
+  const C = e.C, SP = {}, RW = {};
+  e.order.forEach((n) =&gt; { const r = C.rest[n]; RW[n] = new THREE.Quaternion().fromArray(r.q); if (r.par &amp;&amp; RW[r.par]) { RW[n].premultiply(RW[r.par]); SP[n] = new THREE.Vector3().fromArray(r.p).applyQuaternion(RW[r.par]).add(SP[r.par]); } else SP[n] = new THREE.Vector3(); });
+  const out = {};
+  A.order.forEach((k) =&gt; {
+    const kids = e.order.filter((n) =&gt; C.rest[n].par === k &amp;&amp; A.posM[n]), fin = (n) =&gt; /Index|Middle|Ring|Pinky|Thumb/.test(n);
+    const c = kids.find((n) =&gt; !fin(n) &amp;&amp; !/Left|Right/.test(n.slice(9))) || kids.find((n) =&gt; !fin(n)) || kids.find((n) =&gt; /Middle1$/.test(n)) || kids[0];
+    if (!c || !SP[k] || !SP[c]) return;
+    const dk = A.posM[c].clone().sub(A.posM[k]), ds = SP[c].clone().sub(SP[k]);
+    if (dk.lengthSq() &lt; 1e-10 || ds.lengthSq() &lt; 1e-10) return;
+    out[k] = new THREE.Quaternion().setFromUnitVectors(dk.normalize(), ds.normalize());
+  });
+  return out;
+}
+function animApplyClip(A, e, t, w, yaw) {
+  _aq3.setFromAxisAngle(_aY, yaw || 0);
+  const CR = A.corr[e.d.f] || (A.corr[e.d.f] = animCorr(A, e));
+  const C = e.C, tr = e.tr, SW = e.SW;
+  e.order.forEach((n) =&gt; {
+    const r = C.rest[n], tk = tr[n] &amp;&amp; tr[n].quaternion;
+    let ql;
+    if (tk) { const [i, a] = animIdx(tk.t, t); const out = [0, 0, 0, 1]; THREE.Quaternion.slerpFlat(out, 0, tk.v, i * 4, tk.v, Math.min(i + 1, tk.t.length - 1) * 4, a); ql = _aq.fromArray(out); }
+    else ql = _aq.fromArray(r.q);
+    if (r.par &amp;&amp; SW[r.par]) SW[n].copy(SW[r.par]).multiply(ql); else SW[n].copy(ql);
+  });
+  A.order.forEach((k) =&gt; {
+    const b = A.bones[k], pM = A.par[k] ? A.M[A.par[k]] : A.parQ[k];
+    if (SW[k] &amp;&amp; e.restWSi[k]) {
+      _aq.copy(SW[k]).multiply(e.restWSi[k]); if (CR[k]) _aq.multiply(CR[k]); _aq.multiply(A.restM[k]).premultiply(_aq3);   // giro del modelo, relativo al reposo
+      _aq2.copy(pM).invert().multiply(_aq);
+      b.quaternion.slerp(_aq2, w);
+    }
+    A.M[k].copy(pM).multiply(b.quaternion);
+  });
+  const hp = tr.mixamorigHips &amp;&amp; tr.mixamorigHips.position, hr = C.rest.mixamorigHips;
+  if (hp &amp;&amp; hr &amp;&amp; hr.p[1]) {
+    const [i, a] = animIdx(hp.t, t), j = Math.min(i + 1, hp.t.length - 1);
+    const y = hp.v[i * 3 + 1] + (hp.v[j * 3 + 1] - hp.v[i * 3 + 1]) * a;
+    _av.copy(A.hipM); _av.y += (y - hr.p[1]) * (A.hipM.y / hr.p[1]); _av.applyQuaternion(_aq3);
+    _av.applyMatrix4(A.MpInv);
+    A.bones.mixamorigHips.position.lerp(_av, w);
+  }
+}
+function animWrap(a) { while (a &gt; Math.PI) a -= 2 * Math.PI; while (a &lt; -Math.PI) a += 2 * Math.PI; return a; }
+/* Cada cuadro: reposo + giros de la pose (huesos) + la acción encima, con fundido. "enEditor": en el editor las acciones de
+   moverse se ven andar en el lugar aunque el personaje esté quieto, para poder elegirlas. */
+function animDrive(r, A, bn, act, at, g, inner, time, dt, enEditor, vel) {
+  vel = vel &gt; 0 ? vel : 1;
+  if (!A) { rigPose(r, bn); return; }
+  const e = act ? animLoad(act) : null;
+  let vx = 0, vz = 0;
+  if (g) { g.getWorldPosition(_av2); if (A.prev) { vx = _av2.x - A.prev.x; vz = _av2.z - A.prev.z; } else A.prev = new THREE.Vector3(); A.prev.copy(_av2); }
+  const dist = Math.hypot(vx, vz), hipH = Math.max(0.05, A.hipM.y * (g ? g.getWorldScale(_av).y : 1));
+  if (dist &gt; hipH * 3) { vx = vz = 0; }   // salto de pose (corte), no es caminar
+  const k = Math.min(1, dt * 4), ivd = dt &gt; 0 ? 1 / dt : 0;
+  A.vx = (A.vx || 0) + (vx * ivd - (A.vx || 0)) * k; A.vz = (A.vz || 0) + (vz * ivd - (A.vz || 0)) * k;   // velocidad suavizada (el scroll llega a saltos)
+  const moving = Math.hypot(A.vx, A.vz) &gt; 0.25 * hipH;
+  if ((act || "") !== A.cur) { A.cur = act || ""; A.w = Math.min(A.w, 0.3); }
+  let target = 0, tt = 0;
+  if (e) {
+    if (e.d.loco) { A.phase += (dist &lt; hipH * 3 &amp;&amp; dist &gt; 0 ? dist / (e.d.loco * hipH) : (!moving &amp;&amp; enEditor ? dt / e.dur : 0)) * vel; target = moving || enEditor ? 1 : 0; tt = (((A.phase % 1) + 1) % 1) * e.dur; }
+    else if (e.d.seg) { target = 1; tt = at &gt; 0 ? Math.min(1, at) * e.dur : (enEditor ? (time % e.dur) : 0); }
+    else { target = 1; A.lt = (A.lt || 0) + dt * vel; tt = (A.lt + A.t0) % e.dur; }
+  }
+  A.w += (target - A.w) * Math.min(1, dt * 6);
+  A.order.forEach((k) =&gt; { A.bones[k].quaternion.copy(A.restL[k]); });
+  A.bones.mixamorigHips.position.copy(A.hipRest);
+  rigPose(r, bn);
+  /* Mirar hacia donde va: por ahora lo decide la pose (giro del personaje); queda listo para activarlo. */
+  let want = 0;
+  if (ANIM_GIRO &amp;&amp; e &amp;&amp; e.d.loco &amp;&amp; moving &amp;&amp; g) { g.getWorldQuaternion(_aq); _ae.setFromQuaternion(_aq, "YXZ"); want = animWrap(Math.atan2(A.vx, A.vz) - _ae.y); }
+  A.yaw += animWrap(want - A.yaw) * Math.min(1, dt * 5);
+  if (e &amp;&amp; A.w &gt; 0.01) animApplyClip(A, e, tt, A.w, A.yaw);
+
+}
 function useClonedScene(src) {
   const scene = useMemo(() =&gt; cloneModelScene(src), [src]);
   useEffect(() =&gt; () =&gt; { scene.traverse((n) =&gt; { if (n.isMesh &amp;&amp; n.material) (Array.isArray(n.material) ? n.material : [n.material]).forEach((m) =&gt; m.dispose()); }); }, [scene]);
@@ -3888,9 +4064,9 @@ function SceneObjectModel({ data }) {
   const { scene: srcScene } = useGLTF(data.url);
   const scene = useClonedScene(srcScene);
   const { groupRef, fade, hasFade, live } = useObjectTransformRef(data.keyframes, false, false, data);
-  const rigR = useRef(null);   // personaje con huesos: giros por pose
-  useEffect(() =&gt; { rigR.current = data.rig ? rigFind(scene) : null; }, [scene, data.rig]);
-  useFrame(() =&gt; { if (rigR.current &amp;&amp; live.current) rigPose(rigR.current, live.current.bn); });
+  const rigR = useRef(null), animR = useRef(null);   // personaje con huesos: giros por pose + acción (correr, saludar…)
+  useEffect(() =&gt; { rigR.current = data.rig ? rigFind(scene) : null; animR.current = data.rig ? animRig(scene) : null; }, [scene, data.rig]);
+  useFrame((state, delta) =&gt; { if (rigR.current &amp;&amp; live.current) animDrive(rigR.current, animR.current, live.current.bn, live.current.act, live.current.at, groupRef.current, scene, state.clock.elapsedTime, Math.min(delta, 0.1), false, live.current.vel); });
   useEffect(() =&gt; {
     scene.traverse((child) =&gt; {
       if (child.isMesh) {
@@ -4301,16 +4477,24 @@ const BK_P = {};
 const BK_M = {};
 window.__SVG_GEO = SVG_GEO;
 function bkUrl(u) { u = String(u || ""); if (u.slice(0, 5) !== "data:") return u; let h = 2166136261; u.split("").forEach(function (c) { h = Math.imul(h ^ c.charCodeAt(0), 16777619) &gt;&gt;&gt; 0; }); return "data:" + u.length + ":" + h.toString(36); }
+/* Baja un paquete de piezas ya armadas. "cuenta": sus bytes se muestran en el contador de carga. */
+function bkCargar(f, cuenta) {
+  if (!BK_P[f]) {
+    BK_P[f] = Promise.all([
+      fetch("./bk-" + f + ".json").then((r) =&gt; { if (!r.ok) throw new Error("sin bk"); return r.json(); }),
+      fetch("./bk-" + f + ".bin.gz").then((r) =&gt; { if (!r.ok) throw new Error("sin bk"); const B = { got: 0, tot: +(r.headers.get("content-length") || 0), fin: 0 }; if (cuenta) window.__bk = B; const cnt = new TransformStream({ transform(c, k) { B.got += c.byteLength; k.enqueue(c); } }); return new Response(r.body.pipeThrough(cnt).pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }),
+    ]).then((a) =&gt; { if (cuenta &amp;&amp; window.__bk) window.__bk.fin = 1; return { man: a[0], buf: a[1] }; }).catch(() =&gt; { if (cuenta) window.__bk = { got: 0, tot: 0, fin: 1 }; return null; });
+  }
+  return BK_P[f];
+}
 function bakedSvgGeo(key, lite) {
   if (typeof OBJECTS === "undefined" || typeof DecompressionStream === "undefined" || !window.fetch) return Promise.resolve(null);
   const t = lite ? "lite" : "full";
-  if (!BK_P[t]) {
-    BK_P[t] = Promise.all([
-      fetch("./bk-" + t + ".json").then((r) =&gt; { if (!r.ok) throw new Error("sin bk"); return r.json(); }),
-      fetch("./bk-" + t + ".bin.gz").then((r) =&gt; { if (!r.ok) throw new Error("sin bk"); return new Response(r.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer(); }),
-    ]).then((a) =&gt; ({ man: a[0], buf: a[1] })).catch(() =&gt; null);
-  }
-  return BK_P[t].then((d) =&gt; {
+  /* El logo de la plantilla va en un paquete aparte (bk-*-logo): en las demos se reemplaza por el logo del salón y no se baja.
+     Sitios armados antes de este cambio no tienen ese paquete: ahí se busca en el general, como siempre. */
+  const main = bkCargar(t, true);
+  const fuente = /logo-slogan\.svg/.test(key) ? bkCargar(t + "-logo", false).then((d) =&gt; (d &amp;&amp; d.man[key] ? d : main)) : main;
+  return fuente.then((d) =&gt; {
     if (!d || !d.man[key]) return null;
     const mk = t + "|" + key;
     if (BK_M[mk]) return BK_M[mk];
@@ -4341,9 +4525,59 @@ function svgSchedule(job) {
   };
   requestAnimationFrame(pump);
 }
+/* CURVAR: dobla una pieza dibujada (hoja, teja, tobogán). curva = grados totales (+ hacia adelante, − hacia atrás).
+   eje "alto": se dobla a lo largo (la base del dibujo queda quieta y la punta se curva); eje "ancho": se curva de lado a lado (canaleta).
+   Antes se subdividen los triángulos largos para que la curva quede lisa. Solo para piezas extruidas (no las giradas). */
+function bendSvgParts(built, curva, eje) {
+  const th = (+curva || 0) * Math.PI / 180;
+  if (!built || !built.parts || Math.abs(th) &lt; 1e-4) return built;
+  const ancho = eje === "ancho", A = ancho ? 0 : 1;
+  let lo = Infinity, hi = -Infinity;
+  built.parts.forEach((pt) =&gt; { const p = pt.geo.attributes.position; for (let i = 0; i &lt; p.count; i++) { const v = p.getComponent(i, A); if (v &lt; lo) lo = v; if (v &gt; hi) hi = v; } });
+  const L = hi - lo; if (!(L &gt; 1e-6)) return built;
+  const R = L / th, maxLen = L / 24;
+  built.parts.forEach((pt) =&gt; {
+    const g = pt.geo.index ? pt.geo.toNonIndexed() : pt.geo;
+    const names = Object.keys(g.attributes).filter((n) =&gt; n === "position" || n === "normal" || n === "uv");
+    const arr = {}; names.forEach((n) =&gt; { arr[n] = { a: Array.from(g.attributes[n].array), k: g.attributes[n].itemSize }; });
+    for (let pass = 0; pass &lt; 6; pass++) {
+      const P = arr.position.a, nT = P.length / 9; let split = false; const out = {}; names.forEach((n) =&gt; out[n] = []);
+      for (let t = 0; t &lt; nT; t++) {
+        const ax = [0, 1, 2].map((j) =&gt; P[(t * 3 + j) * 3 + A]);
+        let e = -1, best = maxLen;
+        for (let j = 0; j &lt; 3; j++) { const d = Math.abs(ax[j] - ax[(j + 1) % 3]); if (d &gt; best) { best = d; e = j; } }
+        const push = (vs) =&gt; names.forEach((n) =&gt; { const k = arr[n].k, a = arr[n].a; vs.forEach((v) =&gt; { for (let c = 0; c &lt; k; c++) out[n].push(typeof v === "number" ? a[(t * 3 + v) * k + c] : (a[(t * 3 + v[0]) * k + c] + a[(t * 3 + v[1]) * k + c]) / 2); }); });
+        if (e &lt; 0) { push([0, 1, 2]); continue; }
+        split = true; const a0 = e, b0 = (e + 1) % 3, c0 = (e + 2) % 3, m = [a0, b0];
+        push([a0, m, c0]); push([m, b0, c0]);
+      }
+      names.forEach((n) =&gt; arr[n].a = out[n]);
+      if (!split) break;
+    }
+    const P = arr.position.a, N = arr.normal ? arr.normal.a : null;
+    for (let i = 0; i &lt; P.length; i += 3) {
+      const z = P[i + 2];
+      if (ancho) {
+        const xc = (lo + hi) / 2, ph = (P[i] - xc) / R, c = Math.cos(ph), sn = Math.sin(ph);
+        P[i] = xc + (R - z) * sn; P[i + 2] = R - (R - z) * c;
+        if (N) { const nx = N[i], nz = N[i + 2]; N[i] = c * nx - sn * nz; N[i + 2] = sn * nx + c * nz; }
+      } else {
+        const ph = (hi - P[i + 1]) / R, c = Math.cos(ph), sn = Math.sin(ph);
+        P[i + 1] = hi - (R - z) * sn; P[i + 2] = R - (R - z) * c;
+        if (N) { const ny = N[i + 1], nz = N[i + 2]; N[i + 1] = c * ny + sn * nz; N[i + 2] = -sn * ny + c * nz; }
+      }
+    }
+    const ng = new THREE.BufferGeometry();
+    names.forEach((n) =&gt; ng.setAttribute(n, new THREE.Float32BufferAttribute(arr[n].a, arr[n].k)));
+    if (!N) ng.computeVertexNormals();
+    ng.computeBoundingBox(); ng.computeBoundingSphere();
+    if (g !== pt.geo) g.dispose(); pt.geo.dispose(); pt.geo = ng;
+  });
+  return built;
+}
 function SvgExtrudeBody({ url, data, fade, hasFade, shadows }) {
   const [built, setBuilt] = useState(null);
-  const ext = data.ext || 0, bev = data.bev ?? 0.3, seg = data.seg || 0, rev = !!data.rev, arc = rev ? (data.revArc || 0) : 0;
+  const ext = data.ext || 0, bev = data.bev ?? 0.3, seg = data.seg || 0, rev = !!data.rev, arc = rev ? (data.revArc || 0) : 0, curva = rev ? 0 : (+data.curva || 0), curvaEje = data.curvaEje === "ancho" ? "ancho" : "alto";
   const lite = React.useContext(PerfCtx).tier &lt; 2;
   const gref = useRef(null);
   const held = useRef(null);
@@ -4351,7 +4585,7 @@ function SvgExtrudeBody({ url, data, fade, hasFade, shadows }) {
   useEffect(() =&gt; {
     let off = false;
     let tries = 0, timer = null;
-    const gkey = [bkUrl(url), ext, bev, seg, lite ? 1 : 0, rev ? 1 : 0, arc].join("|");
+    const gkey = [bkUrl(url), ext, bev, seg, lite ? 1 : 0, rev ? 1 : 0, arc].join("|") + (curva ? "|c" + curva + curvaEje : "");
     window.__wbStarted = (window.__wbStarted || 0) + 1; window.__wbPend = (window.__wbPend || 0) + 1;
     let fin = false;
     const done = () =&gt; { if (fin) return; fin = true; requestAnimationFrame(() =&gt; requestAnimationFrame(() =&gt; { window.__wbPend = Math.max(0, (window.__wbPend || 1) - 1); })); };
@@ -4359,7 +4593,7 @@ function SvgExtrudeBody({ url, data, fade, hasFade, shadows }) {
       bakedSvgGeo(gkey, lite).then((hit) =&gt; {
         if (off) return;
         if (hit) { done(); try { const b2 = acquireSvgGeo(gkey, () =&gt; hit); const old = held.current; held.current = gkey; setBuilt(b2); if (old) releaseSvgGeo(old); } catch (e) { console.warn("No se pudo usar la pieza guardada:", e &amp;&amp; e.message); } return; }
-      fetchSvgText(url).then((t) =&gt; { if (off) return; svgSchedule(() =&gt; { if (off) { done(); return; } done(); try { const b2 = acquireSvgGeo(gkey, () =&gt; buildSvgExtrude(t, ext, bev, seg, lite, rev, arc)); const old = held.current; held.current = gkey; setBuilt(b2); if (old) releaseSvgGeo(old); } catch (e) { console.warn("No se pudo extruir el SVG:", e &amp;&amp; e.message); } }); }).catch((e) =&gt; {
+      fetchSvgText(url).then((t) =&gt; { if (off) return; svgSchedule(() =&gt; { if (off) { done(); return; } done(); try { const b2 = acquireSvgGeo(gkey, () =&gt; bendSvgParts(buildSvgExtrude(t, ext, bev, seg, lite, rev, arc), curva, curvaEje)); const old = held.current; held.current = gkey; setBuilt(b2); if (old) releaseSvgGeo(old); } catch (e) { console.warn("No se pudo extruir el SVG:", e &amp;&amp; e.message); } }); }).catch((e) =&gt; {
         if (off) return;
         console.warn("SVG no disponible, reintentando:", e &amp;&amp; e.message);
         if (++tries &lt;= 6) timer = setTimeout(load, 2000 * tries); else done();
@@ -4368,8 +4602,8 @@ function SvgExtrudeBody({ url, data, fade, hasFade, shadows }) {
     };
     load();
     return () =&gt; { off = true; done(); if (timer) clearTimeout(timer); };
-  }, [url, ext, bev, seg, lite, rev, arc]);
-  const mats = useMemo(() =&gt; (built ? built.parts.map((pt) =&gt; { const m = makeSvgMat(data, pt.color, lite); if (arc &gt; 0 &amp;&amp; arc &lt; 360) m.side = THREE.DoubleSide; return m; }) : []), [built, data.mat, data.matColor, data.matRough, lite, arc]);
+  }, [url, ext, bev, seg, lite, rev, arc, curva, curvaEje]);
+  const mats = useMemo(() =&gt; (built ? built.parts.map((pt) =&gt; { const m = makeSvgMat(data, pt.color, lite); if ((arc &gt; 0 &amp;&amp; arc &lt; 360) || curva) m.side = THREE.DoubleSide; return m; }) : []), [built, data.mat, data.matColor, data.matRough, lite, arc, curva]);
   useEffect(() =&gt; () =&gt; mats.forEach((m) =&gt; m.dispose()), [mats]);
   const envTex = useStudioEnv();
   const envCfg = React.useContext(EnvSettingsCtx);
@@ -5558,6 +5792,8 @@ OBJECTS.forEach((obj) =&gt; {
 
 const IS_MOBILE_VIEW = typeof window !== "undefined" &amp;&amp; window.matchMedia &amp;&amp; window.matchMedia("(max-width: 768px)").matches;
 const IS_PHONE = IS_TOUCH_DEVICE || IS_MOBILE_VIEW;
+/* Las piezas 3D ya armadas (bk-*) se empiezan a bajar ya, en paralelo con todo lo demás (antes esperaban a que se montara la escena y el contador se clavaba en 59). */
+try { if (typeof OBJECTS !== "undefined" &amp;&amp; !/[?&amp;]q=/.test(window.location.search)) bakedSvgGeo("", IS_PHONE); } catch (e) {}
 /* Celular: cada luz (aunque esté apagada en esa pose) se calcula en cada píxel. Con muchas luces el teléfono se arrastra, así que se
    montan solo las MOBILE_LIGHTS más importantes (las más fuertes y las que más poses están prendidas). 0 = todas. */
 const LIGHT_KEEP = (() =&gt; {
@@ -5684,14 +5920,41 @@ function BlackFrameGuard({ active, renderDirect, onBlack, onOk }) {
   }, 3);
   return null;
 }
-/* Luces globales: hemisferio + ambiente + una direccional, fijas (no dependen de la cámara ni de la pose) y sin sombras. */
+/* Sol (luz direccional general). Con "sombra" encendida proyecta sombras: la zona de sombra sigue a lo que mira la cámara
+   (un cuadrado de "Área" metros), así alcanza con un solo mapa aunque el escenario sea largo. En celular solo si se pide. */
+function SunLight({ L, mobile }) {
+  const ref = useRef(null);
+  const { camera, scene } = useThree();
+  const tgt = useMemo(() =&gt; new THREE.Object3D(), []);
+  const tmp = useMemo(() =&gt; ({ v: new THREE.Vector3(), p: new THREE.Vector3() }), []);
+  const dir = useMemo(() =&gt; new THREE.Vector3(...lightDirFromAngles(L.dirAzimuth, L.dirElevation, 1)), [L.dirAzimuth, L.dirElevation]);
+  const sh = !!L.dirShadow &amp;&amp; (!mobile || !!L.dirShadowCel);
+  const size = Math.max(4, +L.dirShadowArea || 18), res = mobile ? 1024 : 2048;
+  useEffect(() =&gt; { scene.add(tgt); return () =&gt; { scene.remove(tgt); }; }, [scene, tgt]);
+  useEffect(() =&gt; {
+    const l = ref.current; if (!l) return;
+    l.target = tgt;
+    const c = l.shadow.camera; c.left = -size / 2; c.right = size / 2; c.top = size / 2; c.bottom = -size / 2; c.near = 1; c.far = 120; c.updateProjectionMatrix();
+    l.shadow.needsUpdate = true;
+  }, [sh, size, tgt]);
+  useFrame(() =&gt; {
+    const l = ref.current; if (!l) return;
+    if (!sh) { tgt.position.set(0, 0, 0); l.position.copy(dir).multiplyScalar(8); return; }
+    camera.getWorldDirection(tmp.v);
+    tmp.p.copy(camera.position).addScaledVector(tmp.v, size * 0.42); tmp.p.y = Math.max(0, Math.min(tmp.p.y, 2));
+    const tx = size / res; tmp.p.x = Math.round(tmp.p.x / tx) * tx; tmp.p.z = Math.round(tmp.p.z / tx) * tx;   // a la grilla del mapa: la sombra no tiembla al moverse
+    tgt.position.copy(tmp.p); l.position.copy(tmp.p).addScaledVector(dir, 50);
+  });
+  return &lt;directionalLight ref={ref} color={L.dirColor} intensity={L.dirIntensity} castShadow={sh} shadow-mapSize={[res, res]} shadow-bias={-0.0004} shadow-normalBias={0.03} /&gt;;
+}
+/* Luces globales: hemisferio + ambiente + una direccional (el sol; con sombra si se activa). */
 function GlobalLights() {
   const L = LIGHTS;
   return (
     &lt;&gt;
       &lt;hemisphereLight color={L.hemiSky} groundColor={L.hemiGround} intensity={L.hemiIntensity} /&gt;
       &lt;ambientLight color={L.ambColor} intensity={L.ambIntensity} /&gt;
-      &lt;directionalLight color={L.dirColor} intensity={L.dirIntensity} position={lightDirFromAngles(L.dirAzimuth, L.dirElevation, 8)} /&gt;
+      &lt;SunLight L={L} mobile={IS_PHONE} /&gt;
     &lt;/&gt;
   );
 }
@@ -6535,8 +6798,16 @@ function SideRail({ cfg, contained }) {
 /* Barra de abajo: un solo cartel de vidrio oscuro, centrado, con los botones principales y su nombre. Abajo, donde llega el pulgar. */
 const BB_CSS = `
 html.bb-on { --bb-h: calc(78px + env(safe-area-inset-bottom, 0px)); }
-.bb { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 25; width: min(calc(100% - 20px), 480px); box-sizing: border-box; display: flex; gap: 2px; padding: 6px; border-radius: 24px; background: rgba(16,20,14,.86); -webkit-backdrop-filter: blur(14px) saturate(1.3); backdrop-filter: blur(14px) saturate(1.3); box-shadow: 0 10px 30px rgba(0,0,0,.35); font-family: var(--bb-font, inherit); }
+.bb { position: fixed; left: 50%; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 25; width: min(calc(100% - 20px), 480px); box-sizing: border-box; display: flex; gap: 2px; padding: 6px; border-radius: 24px; background: rgba(18,14,34,.42); -webkit-backdrop-filter: blur(12px) saturate(1.3); backdrop-filter: blur(12px) saturate(1.3); border: 1px solid rgba(255,255,255,.28); box-shadow: 0 10px 30px rgba(0,0,0,.22); font-family: var(--bb-font, inherit); }
 .bb--c { position: absolute; }
+.bb-hint { position: absolute; bottom: calc(100% + 2px); margin-left: -8px; display: flex; align-items: flex-end; gap: 2px; pointer-events: none; white-space: nowrap; color: var(--hc, #b1c74d); font: 800 16px/1.1 var(--bb-font, inherit); letter-spacing: .01em; text-shadow: 0 1px 2px rgba(0,0,0,.45), 0 0 10px rgba(0,0,0,.25); opacity: 0; transform: translateY(8px); transition: opacity .5s ease, transform .5s ease; }
+.bb-hint.on { opacity: 1; transform: none; }
+.bb-hint svg { width: 34px; height: 30px; flex: none; overflow: visible; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); animation: bbHint 1.6s ease-in-out infinite; }
+.bb-hint path { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.bb-hint b { font: inherit; margin-bottom: 14px; }
+@keyframes bbHint { 0%,100% { transform: translate(0,0); } 50% { transform: translate(-2px,3px); } }
+@media (max-width: 380px) { .bb-hint { font-size: 14px; } }
+@media (prefers-reduced-motion: reduce) { .bb-hint svg { animation: none; } }
 .bb__b { flex: 1 1 0; min-width: 0; min-height: 54px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 4px 1px; border: 0; border-radius: 18px; background: transparent; color: rgba(255,255,255,.88); font: inherit; font-size: 10.5px; font-weight: 600; line-height: 1.1; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; transition: background .2s, transform .15s; }
 .bb__b svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .bb__b span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -6545,7 +6816,7 @@ html.bb-on { --bb-h: calc(78px + env(safe-area-inset-bottom, 0px)); }
 .bb__b--main { background: var(--bb-acc, #b1c74d); color: #14210a; }
 .bb__b--main:active { background: var(--bb-acc, #b1c74d); filter: brightness(.92); }
 @media (hover: hover) { .bb__b:hover { background: rgba(255,255,255,.1); } .bb__b--main:hover { background: var(--bb-acc, #b1c74d); filter: brightness(1.06); } }
-html.bb-on .s2d-foot__in { padding-bottom: calc(clamp(24px,4cqi,40px) + var(--bb-h)); }
+html.bb-on .s2d-foot__in { padding-bottom: calc(clamp(24px,4cqi,40px) + var(--bb-h) + 46px); }
 html.bb-on .backtop, html.bb-on .music, html.bb-on .music--lift { bottom: calc(var(--bb-h) + 10px); }
 html.bb-on .music, html.bb-on .backtop { left: auto !important; margin-left: 0 !important; bottom: calc(var(--bb-h) + 10px) !important; }
 html.bb-on .music { --mu-size: 44px !important; right: max(10px, calc((100% - 480px) / 2)) !important; }
@@ -6566,9 +6837,22 @@ function BottomBar({ cfg, contained }) {
     const r = document.documentElement; r.classList.add("bb-on");
     return () =&gt; r.classList.remove("bb-on");
   }, [contained]);
+  /* Al final, cuando aparece el pie: flechita + "Consultá disponibilidad" apuntando a Reservar, con el color de los botones de música y volver. */
+  const [pie, setPie] = useState(false);
+  useEffect(() =&gt; {
+    if (contained) return undefined;
+    let raf = 0;
+    const chk = () =&gt; { raf = 0; const f = document.querySelector(".s2d-foot__in"); setPie(!!f &amp;&amp; f.getBoundingClientRect().top &lt; window.innerHeight * 0.92); };
+    const on = () =&gt; { if (!raf) raf = requestAnimationFrame(chk); };
+    window.addEventListener("scroll", on, { passive: true }); window.addEventListener("resize", on); const iv = setInterval(on, 1500); on();
+    return () =&gt; { window.removeEventListener("scroll", on); window.removeEventListener("resize", on); clearInterval(iv); if (raf) cancelAnimationFrame(raf); };
+  }, [contained]);
+  const iRes = Math.max(0, items.findIndex((it) =&gt; /reserv|disponib/i.test(String(it.label || "") + " " + String(it.short || ""))));
+  const hc = (typeof MUSIC !== "undefined" &amp;&amp; MUSIC &amp;&amp; MUSIC.color) || (typeof BACKTOP !== "undefined" &amp;&amp; BACKTOP &amp;&amp; BACKTOP.color) || C.railColor || "#b1c74d";
   return (
     &lt;nav className={"bb" + (contained ? " bb--c" : "")} aria-label="Menú del sitio" style={{ "--bb-acc": C.railColor || "#b1c74d", "--bb-font": C.font }}&gt;
       &lt;style&gt;{BB_CSS}&lt;/style&gt;
+      {!contained &amp;&amp; items.length &gt; 0 &amp;&amp; &lt;div className={"bb-hint" + (pie ? " on" : "")} aria-hidden="true" style={{ left: "calc(6px + (100% - 12px) * " + ((iRes + 0.5) / items.length) + ")", "--hc": hc }}&gt;&lt;svg viewBox="0 0 34 30"&gt;&lt;path d="M31 5 C 18 3, 9 9, 9 25" /&gt;&lt;path d="M3 19 L 9 26 L 15 19" /&gt;&lt;/svg&gt;&lt;b&gt;Consultá disponibilidad&lt;/b&gt;&lt;/div&gt;}
       {items.map((it, i) =&gt; {
         const ic = railIconFor(it);
         return (
@@ -6892,11 +7176,34 @@ function MusicToggle() {
       fade(0, 700, () =&gt; a.pause());
     }
   };
+  const togRef = useRef(toggle); togRef.current = toggle;
+  const [tip, setTip] = useState(false);
+  useEffect(() =&gt; {
+    /* el navegador solo deja sonar después de un toque o clic (deslizar no cuenta): arranca con el primer toque en cualquier parte */
+    let fuera = false, tT = 0, tC = 0;
+    const cue = () =&gt; document.body.classList.add("wb-cue");
+    const evs = ["touchend", "pointerup", "keydown"];
+    const quitar = () =&gt; evs.forEach((n) =&gt; window.removeEventListener(n, go, true));
+    const go = (e) =&gt; {
+      if (fuera) return;
+      if (e &amp;&amp; e.target &amp;&amp; e.target.closest &amp;&amp; e.target.closest("button.music")) { fuera = true; quitar(); setTip(false); setTimeout(cue, 600); return; }
+      if (e &amp;&amp; e.type === "pointerup" &amp;&amp; e.pointerType !== "mouse" &amp;&amp; e.pointerType) return;   /* en el celu manda touchend */
+      fuera = true; quitar(); setTip(false);
+      if (MUSIC.autoStart !== false &amp;&amp; !st.current.playing) togRef.current();
+      setTimeout(cue, 600);
+    };
+    evs.forEach((n) =&gt; window.addEventListener(n, go, true));
+    const esperar = () =&gt; { if (document.querySelector(".ldr")) { tT = setTimeout(esperar, 500); return; } tT = setTimeout(() =&gt; { if (!fuera) setTip(true); }, 900); tC = setTimeout(cue, 7000); };
+    esperar();
+    return () =&gt; { quitar(); clearTimeout(tT); clearTimeout(tC); };
+  }, []);
+  useEffect(() =&gt; { if (playing) { setTip(false); setTimeout(() =&gt; document.body.classList.add("wb-cue"), 600); } }, [playing]);
   const sz = MUSIC.size || 46;
   return (
     &lt;button type="button" aria-label={playing ? "Silenciar la música" : "Activar la música"} aria-pressed={playing} onClick={toggle}
-      className={"music music--" + (MUSIC.position === "right" ? "right" : "left") + (on ? " is-on" : "") + (FAB.enabled &amp;&amp; !railHidesFab() ? " music--lift" : "") + (BACKTOP.enabled &amp;&amp; BACKTOP.position === MUSIC.position &amp;&amp; MUSIC.position !== "center" ? " music--bt" : "")}
+      className={"music music--" + (MUSIC.position === "right" ? "right" : "left") + (on ? " is-on" : "") + (tip &amp;&amp; !playing ? " tip-on" : "") + (FAB.enabled &amp;&amp; !railHidesFab() ? " music--lift" : "") + (BACKTOP.enabled &amp;&amp; BACKTOP.position === MUSIC.position &amp;&amp; MUSIC.position !== "center" ? " music--bt" : "")}
       style={{ "--mu-size": sz + "px", "--mu-off": ((BACKTOP.size || 46) + 34) + "px", ...(MUSIC.color ? { "--mu-bg": MUSIC.color } : {}) }}&gt;
+      &lt;span className="music-tip" aria-hidden="true"&gt;&lt;svg viewBox="0 0 34 30"&gt;&lt;path d="M6 3 C 18 4, 25 9, 22 22" /&gt;&lt;path d="M16 17 L 22 23 L 28 16" /&gt;&lt;/svg&gt;&lt;/span&gt;
       &lt;svg viewBox="0 0 24 24" aria-hidden="true"&gt;&lt;path ref={pathRef} d="M3 12H21" /&gt;&lt;/svg&gt;
     &lt;/button&gt;
   );
@@ -7249,7 +7556,7 @@ function LoaderOverlay({ cfg, simulate, contained, onDone, onClose }) {
       last = now;
       const el = now - t0, L = live.current;
       /* si la carga se estanca (nada cambia en 8 s) recién ahí se deja de esperar; mientras avance, se espera a que estén todas las piezas 3D */
-      const sg = (L.progress | 0) + "|" + (window.__wbPend || 0) + "|" + (window.__wbStarted || 0) + "|" + Math.round((window.__wbWarmP || 0) * 20);
+      const BK = window.__bk; const sg = (L.progress | 0) + "|" + (window.__wbPend || 0) + "|" + (window.__wbStarted || 0) + "|" + Math.round((window.__wbWarmP || 0) * 20) + "|" + (BK ? Math.round(BK.got / 65536) + "/" + BK.fin : "-");
       if (sg !== sig) { sig = sg; sigT = now; }
       const stalled = now - sigT &gt; 8000;
       // progreso real de carga, pero sin avanzar más rápido que "duración mín." para que se llegue a ver la animación
@@ -7258,6 +7565,8 @@ function LoaderOverlay({ cfg, simulate, contained, onDone, onClose }) {
         /* el 99% eterno: la barra ahora también cuenta el armado de los objetos 3D y el calentamiento de la GPU (60% descarga / 40% armado) */
         const st0 = window.__wbStarted || 0;
         const bf = window.__wbWarm ? 1 : (st0 &gt; 0 ? (1 - (window.__wbPend || 0) / st0) * 0.5 : 0) + (window.__wbWarmP || 0) * 0.5;
+        /* la descarga de las piezas 3D ya armadas también es descarga: mitad modelos, mitad piezas (con sus bytes reales) */
+        if (BK &amp;&amp; !BK.fin) target = target * 0.5 + 50 * (BK.tot &gt; 0 ? Math.min(1, BK.got / BK.tot) : 0);
         target = target * 0.6 + 40 * Math.min(1, bf);
         if (target &gt; 99.5 &amp;&amp; !(window.__wbWarm &amp;&amp; L.progress &gt;= 100)) target = 99.5;
       }
@@ -7853,8 +8162,9 @@ function App() {
         {CURSOR.enabled &amp;&amp; !IS_TOUCH_DEVICE &amp;&amp; &lt;CursorTrail /&gt;}
         &lt;SceneText /&gt;
         &lt;ProgressIndicator /&gt;
-        {scenes.length &gt; 1 &amp;&amp; &lt;div className="scroll-hint" aria-hidden="true"&gt;
-          &lt;div className="scroll-hint__chev"&gt;&lt;i /&gt;&lt;i /&gt;&lt;/div&gt;
+        {scenes.length &gt; 1 &amp;&amp; &lt;div className="scroll-hint sh2" aria-hidden="true"&gt;
+          &lt;span className="sh-ico"&gt;{IS_TOUCH_DEVICE ? &lt;&gt;&lt;span className="sh-track" /&gt;&lt;span className="sh-dot" /&gt;&lt;/&gt; : &lt;span className="sh-mouse" /&gt;}&lt;/span&gt;
+          &lt;span className="sh-txt"&gt;{IS_TOUCH_DEVICE ? "Deslizá para descubrir" : "Scrolleá para descubrir"}&lt;/span&gt;
         &lt;/div&gt;}
       &lt;/div&gt;}
         &lt;/div&gt;
@@ -7878,7 +8188,7 @@ function App() {
 
 </textarea>
 
-<script src="./tema.js?v=54"></script>
+<script src="./tema.js?v=55"></script>
 <script type="importmap">
 {
   "imports": {
@@ -8112,6 +8422,7 @@ function sampleObjectTransform(transformsByStage, progress, stages, easings) {
     bl: lerp(ta.bl || 0, tb.bl || 0, t),
     sm: ta.sm || tb.sm ? smokeLerp(ta.sm, tb.sm, t) : null,
     bn: ta.bn || tb.bn ? boneLerp(ta.bn, tb.bn, t) : null,
+    act: t >= 0.999 ? (tb.act || "") : (ta.act || ""), vel: t >= 0.999 ? (tb.vel ?? 1) : (ta.vel ?? 1), at: t,
   }, fadeStateFor(ta, tb, t));
 }
 
@@ -8529,6 +8840,7 @@ function FadeGroup({ obj, fade, children }) {
 //@@use BK_M
 //@@use bkUrl
 //@@use bakedSvgGeo
+//@@use bendSvgParts
 //@@use SvgExtrudeBody
 //@@use isBallsUrl
 //@@use ballsLayout
@@ -8553,6 +8865,7 @@ const STUDIO_KEY = 200;   // la intensidad "0.7" de una pose → ~50 cd a 9 u de
 const STUDIO_RIM = 50;
 const rigDamp = (c, t, l, dt) => c + (t - c) * (1 - Math.exp(-l * dt));
 //@@use StudioRigLights
+//@@use SunLight
 function AutoClearOn() {
   const gl = useThree((st) => st.gl);
   useFrame(() => { gl.__acPrev = gl.autoClear; gl.autoClear = true; });
@@ -8618,13 +8931,26 @@ const EnvSettingsCtx = React.createContext({ enabled: false, intensity: 1, rig: 
 //@@use rigFind
 //@@use rigPose
 //@@use boneLerp
+//@@use ANIM_BASE
+//@@use ANIM_GIRO
+//@@use ANIM_LIB
+//@@use ANIM_CACHE
+//@@use animLoad
+//@@use animIdx
+//@@use animRig
+//@@use _aY
+//@@use animCorr
+//@@use animApplyClip
+//@@use animWrap
+//@@use animDrive
 const RIG_FOUND = {};   // qué huesos encontró cada personaje (para avisar en el panel)
 function ObjectPreviewModel({ obj, fade }) {
   const { scene: srcScene } = useGLTF(obj.previewUrl || obj.url);
   const scene = useClonedScene(srcScene);
-  const rigR = useRef(null);
+  const rigR = useRef(null), animR = useRef(null), gR = useRef(null);
+  useEffect(() => { animR.current = obj.rig ? animRig(scene) : null; }, [scene, obj.rig]);
   useEffect(() => { rigR.current = obj.rig ? rigFind(scene) : null; if (rigR.current) RIG_FOUND[obj.id] = Object.fromEntries(RIG_BONES.map(([k]) => [k, rigR.current.bones[k] ? rigR.current.bones[k].name : false])); else delete RIG_FOUND[obj.id]; }, [scene, obj.rig, obj.id]);
-  useFrame(() => { if (rigR.current) rigPose(rigR.current, obj.bn); });
+  useFrame((state, delta) => { if (rigR.current) animDrive(rigR.current, animR.current, obj.bn, obj.act, obj.at, gR.current, scene, state.clock.elapsedTime, Math.min(delta, 0.1), true, obj.vel); });
   useEffect(() => {
     scene.traverse((child) => {
       if (child.isMesh) {
@@ -8651,7 +8977,7 @@ function ObjectPreviewModel({ obj, fade }) {
   // La posición/escala/giro van en un grupo (no en el modelo) para que el piso reflectante, que se
   // dibuja como hermano del modelo, los herede igual.
   return (
-    <group scale={obj.scale} position={obj.position} rotation={eulYXZ(obj.rx, obj.rotationY, 0)}>
+    <group ref={gR} scale={obj.scale} position={obj.position} rotation={eulYXZ(obj.rx, obj.rotationY, 0)}>
       <primitive object={scene} />
       <ReflectorFloors scene={scene} enabled={fl.enabled !== false} strength={fl.strength ?? 0.5}
         mobile={false} contact={!!fl.contact} contactOpacity={fl.contactOpacity ?? 0.75} grade={gradeOf(obj)} glow={obj.glow || 0} />
@@ -9508,7 +9834,7 @@ function Scene({ pose, onBonesFound, cameraTarget, sceneCameraActive, autoRotate
       {(() => { const Lg = lightsOf(postFx); return (<>
         <hemisphereLight color={Lg.hemiSky} groundColor={Lg.hemiGround} intensity={Lg.hemiIntensity} />
         <ambientLight color={Lg.ambColor} intensity={Lg.ambIntensity} />
-        <directionalLight color={Lg.dirColor} intensity={Lg.dirIntensity} position={lightDirFromAngles(Lg.dirAzimuth, Lg.dirElevation, 8)} />
+        <SunLight L={Lg} mobile={false} />
       </>); })()}
       {showGrid && <BlenderGrid />}
       {showObjects &&
@@ -9951,7 +10277,7 @@ function LoaderOverlay({ cfg, simulate, contained, onDone, onClose }) {
       last = now;
       const el = now - t0, L = live.current;
       /* si la carga se estanca (nada cambia en 8 s) recién ahí se deja de esperar; mientras avance, se espera a que estén todas las piezas 3D */
-      const sg = (L.progress | 0) + "|" + (window.__wbPend || 0) + "|" + (window.__wbStarted || 0) + "|" + Math.round((window.__wbWarmP || 0) * 20);
+      const BK = window.__bk; const sg = (L.progress | 0) + "|" + (window.__wbPend || 0) + "|" + (window.__wbStarted || 0) + "|" + Math.round((window.__wbWarmP || 0) * 20) + "|" + (BK ? Math.round(BK.got / 65536) + "/" + BK.fin : "-");
       if (sg !== sig) { sig = sg; sigT = now; }
       const stalled = now - sigT > 8000;
       // progreso real de carga, pero sin avanzar más rápido que "duración mín." para que se llegue a ver la animación
@@ -9960,6 +10286,8 @@ function LoaderOverlay({ cfg, simulate, contained, onDone, onClose }) {
         /* el 99% eterno: la barra ahora también cuenta el armado de los objetos 3D y el calentamiento de la GPU (60% descarga / 40% armado) */
         const st0 = window.__wbStarted || 0;
         const bf = window.__wbWarm ? 1 : (st0 > 0 ? (1 - (window.__wbPend || 0) / st0) * 0.5 : 0) + (window.__wbWarmP || 0) * 0.5;
+        /* la descarga de las piezas 3D ya armadas también es descarga: mitad modelos, mitad piezas (con sus bytes reales) */
+        if (BK && !BK.fin) target = target * 0.5 + 50 * (BK.tot > 0 ? Math.min(1, BK.got / BK.tot) : 0);
         target = target * 0.6 + 40 * Math.min(1, bf);
         if (target > 99.5 && !(window.__wbWarm && L.progress >= 100)) target = 99.5;
       }
@@ -10305,6 +10633,8 @@ function reparentObject(objects, tfByKf, stages, id, parentId) {
 }
 function generateObjectsCode(objects, transformsByKf, stages, easings) {
   transformsByKf = composeGroups(objects, transformsByKf, stages);
+  /* lo que está apagado con el ojito en el editor tampoco va al sitio */
+  objects = objects.filter((o) => o.visible !== false);
   objects = objects.filter((o) => o.type === "text" || o.type === "shape" || o.type === "light" || o.type === "smoke" || o.type === "confetti" || o.type === "balloons" || o.type === "bricks" || o.type === "pinwheel" || o.type === "sparkler" || (o.url && o.url.trim()));
   const fmtNum = (n) => (Math.abs(n) < 0.0001 ? 0 : Math.round(n * 1000) / 1000);
   const fmtVec = (v) => `[${v.map(fmtNum).join(", ")}]`;
@@ -10316,7 +10646,7 @@ function generateObjectsCode(objects, transformsByKf, stages, easings) {
     const kfLines = stages.map((kf, idx) => {
       const t = transforms[kf.id] || { position: [0, 0, 0], scale: 1, rotationY: 0, hidden: false, fadeDir: "ltr" };
       const easing = idx === 0 ? "smooth" : (easings[idx - 1] || "smooth");
-      return `      { progress: ${roundProgress(kf.progress)}, easing: "${easing}", position: ${fmtVec(t.position)}, scale: ${fmtNum(t.scale)}, rotationY: ${fmtNum(t.rotationY)}, hidden: ${t.hidden ? "true" : "false"}, fadeDir: "${t.fadeDir || "ltr"}"${t.sx != null && t.sx !== 1 ? `, sx: ${fmtNum(t.sx)}` : ""}${t.sy != null && t.sy !== 1 ? `, sy: ${fmtNum(t.sy)}` : ""}${t.rv != null && t.rv !== 1 ? `, rv: ${fmtNum(t.rv)}` : ""}${t.rz ? `, rz: ${fmtNum(t.rz)}` : ""}${t.rx ? `, rx: ${fmtNum(t.rx)}` : ""}${t.tk ? `, tk: ${fmtNum(t.tk)}` : ""}${t.lh ? `, lh: ${fmtNum(t.lh)}` : ""}${t.bl ? `, bl: ${fmtNum(t.bl)}` : ""}${o.type === "smoke" ? `, sm: ${JSON.stringify(Object.fromEntries(Object.entries({ ...defaultSmokeParams(), ...(t.sm || {}) }).map(([k, v]) => [k, typeof v === "number" ? Math.round(v * 1000) / 1000 : v])))}` : ""}${o.type === "light" ? `, lt: ${fmtVec(t.lt || [0, 0, 0])}, li: ${fmtNum(t.li ?? 1)}` : ""}${o.rig && t.bn ? (() => { const bo = {}; Object.keys(t.bn).forEach((k) => { const v = t.bn[k]; if (v && (v.x || v.y || v.z)) bo[k] = [Math.round((v.x || 0) * 100) / 100, Math.round((v.y || 0) * 100) / 100, Math.round((v.z || 0) * 100) / 100]; }); return Object.keys(bo).length ? `, bn: ${JSON.stringify(bo)}` : ""; })() : ""}${o.type === "shape" ? `, sh: ${JSON.stringify(Object.fromEntries(Object.entries({ ...defaultShapeParams(), ...(t.sh || {}) }).map(([k, v]) => [k, typeof v === "number" ? Math.round(v * 10000) / 10000 : v])))}` : ""} },`;
+      return `      { progress: ${roundProgress(kf.progress)}, easing: "${easing}", position: ${fmtVec(t.position)}, scale: ${fmtNum(t.scale)}, rotationY: ${fmtNum(t.rotationY)}, hidden: ${t.hidden ? "true" : "false"}, fadeDir: "${t.fadeDir || "ltr"}"${t.sx != null && t.sx !== 1 ? `, sx: ${fmtNum(t.sx)}` : ""}${t.sy != null && t.sy !== 1 ? `, sy: ${fmtNum(t.sy)}` : ""}${t.rv != null && t.rv !== 1 ? `, rv: ${fmtNum(t.rv)}` : ""}${t.rz && o.type !== "model" ? `, rz: ${fmtNum(t.rz)}` : ""}${t.rx ? `, rx: ${fmtNum(t.rx)}` : ""}${t.tk ? `, tk: ${fmtNum(t.tk)}` : ""}${t.lh ? `, lh: ${fmtNum(t.lh)}` : ""}${t.bl ? `, bl: ${fmtNum(t.bl)}` : ""}${o.type === "smoke" ? `, sm: ${JSON.stringify(Object.fromEntries(Object.entries({ ...defaultSmokeParams(), ...(t.sm || {}) }).map(([k, v]) => [k, typeof v === "number" ? Math.round(v * 1000) / 1000 : v])))}` : ""}${o.type === "light" ? `, lt: ${fmtVec(t.lt || [0, 0, 0])}, li: ${fmtNum(t.li ?? 1)}` : ""}${o.rig && t.bn ? (() => { const bo = {}; Object.keys(t.bn).forEach((k) => { const v = t.bn[k]; if (v && (v.x || v.y || v.z)) bo[k] = [Math.round((v.x || 0) * 100) / 100, Math.round((v.y || 0) * 100) / 100, Math.round((v.z || 0) * 100) / 100]; }); return Object.keys(bo).length ? `, bn: ${JSON.stringify(bo)}` : ""; })() : ""}${o.rig && t.act ? `, act: ${JSON.stringify(t.act)}` : ""}${o.rig && t.act && t.vel != null && t.vel !== 1 ? `, vel: ${fmtNum(t.vel)}` : ""}${o.type === "shape" ? `, sh: ${JSON.stringify(Object.fromEntries(Object.entries({ ...defaultShapeParams(), ...(t.sh || {}) }).map(([k, v]) => [k, typeof v === "number" ? Math.round(v * 10000) / 10000 : v])))}` : ""} },`;
     }).join("\n");
     if (o.type === "text") {
       return `  {
@@ -10500,7 +10830,7 @@ ${kfLines}
     seg: ${fmtNum(o.seg || 0)},
 ${o.url && o.url.indexOf("balls:") === 0 ? `    ballW: ${fmtNum(o.ballW ?? 4)}, ballD: ${fmtNum(o.ballD ?? 2)}, ballL: ${fmtNum(o.ballL ?? 3)}, ballR: ${fmtNum(o.ballR ?? 0.16)}, ballJit: ${fmtNum(o.ballJit ?? 0.5)}, ballDark: ${fmtNum(o.ballDark ?? 0.35)}, ballSeed: ${fmtNum(o.ballSeed ?? 1)}, ballRough: ${fmtNum(o.ballRough ?? 0.3)}, ballCols: ${JSON.stringify(o.ballCols || ["#8149bd", "#fc9835", "#78c944"])}, ballShape: ${JSON.stringify(o.ballShape || "rect")},\n` : ""}    rev: ${o.rev ? "true" : "false"},
     revArc: ${fmtNum(o.revArc || 0)},
-    mat: ${JSON.stringify(o.mat || "plastic")},
+${o.curva ? `    curva: ${fmtNum(o.curva)},\n    curvaEje: ${JSON.stringify(o.curvaEje === "ancho" ? "ancho" : "alto")},\n` : ""}    mat: ${JSON.stringify(o.mat || "plastic")},
     matColor: ${JSON.stringify(o.matColor || "")},
     matRough: ${o.matRough != null ? fmtNum(o.matRough) : "null"},
     float: ${fmtNum(o.float || 0)},
@@ -11706,12 +12036,12 @@ const adaptarBaseADemo = (P) => {
         const hu = T.haloUrl && T.haloUrl(T.logo3d.aspect);
         if (hu && T.plano && T.silColor) {
           extra.push(copia(o, o.id + "-halo", (o.label || "Logo") + " (luz)", { url: hu, ext: 0, bev: 0, seg: 0, shadows: false, shCast: false, lit: false, glow: 0, mat: "matte" },
-            (k) => { const sc = k.scale; k.scale = sc * 0.95; k.position = [k.position[0], k.position[1], k.position[2] + 0.03 * sc]; }));
+            (k) => { const sc = k.scale; k.scale = sc * 0.95; const ex1 = +o.ext || 0; k.position = [k.position[0], k.position[1], k.position[2] + Math.max(0.03, ex1 / 2 + Math.min(ex1 * 0.45, (o.bev == null ? 0.3 : +o.bev) * 0.05) + 0.006) * sc]; }));
         }
         if (T.plano) {
           const bb = T.silBox && T.silBox();
           extra.push(copia(o, o.id + "-logo", (o.label || "Logo") + " (logo plano)", { url: T.logo, ext: 0, bev: 0, shadows: false, shCast: false, lit: false, glow: 0 },
-            (k) => { const sc = k.scale; let ks = 1, ox = 0, oy = 0; if (bb) { ks = bb.H / bb.bh; ox = (bb.W / 2 - bb.cx) / bb.bh * sc; oy = -(bb.H / 2 - bb.cy) / bb.bh * sc; } k.position = [k.position[0] + ox, k.position[1] + oy, k.position[2] + T.dzPlano * sc]; k.scale = sc * ks; }));
+            (k) => { const sc = k.scale; let ks = 1, ox = 0, oy = 0; if (bb) { ks = bb.H / bb.bh; ox = (bb.W / 2 - bb.cx) / bb.bh * sc; oy = -(bb.H / 2 - bb.cy) / bb.bh * sc; } const ex0 = +o.ext || 0, dzL = Math.max(T.dzPlano, ex0 / 2 + Math.min(ex0 * 0.45, (o.bev == null ? 0.3 : +o.bev) * 0.05) + 0.012); k.position = [k.position[0] + ox, k.position[1] + oy, k.position[2] + dzL * sc]; k.scale = sc * ks; }));
         }
       });
       extra.forEach((n) => P.objects.push(n));
@@ -11739,18 +12069,36 @@ const FICHA_CTX = (() => {
     let t = ""; const m = /[#&]t=([^&]+)/.exec(location.hash);
     if (m) { t = decodeURIComponent(m[1]); try { sessionStorage.setItem("tuweeb_admin_token", t); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); }
     else { try { t = sessionStorage.getItem("tuweeb_admin_token") || ""; } catch (e) {} }
-    if (!t) { location.replace("admin/?ed=" + encodeURIComponent(d)); return null; }   // sin sesión: pide la clave en el admin y vuelve acá, así nunca queda un editor sin guardar/publicar
+    if (!t) { location.replace("https://demo.tuweeb.com/admin/?ed=" + encodeURIComponent(d)); return null; }   // sin sesión: pide la clave en el admin y vuelve acá, así nunca queda un editor sin guardar/publicar
     return t ? { id: d, api: "https://script.google.com/macros/s/AKfycbyTcTreVN0lQHTxzxbIEGoyF7g7UCDmAZekwLk_10tdAQSR3SbHWt-_bg1wr3ueZ9VK/exec" } : null;
   } catch (e) { return null; }
 })();
-const AUTO_KEY = FICHA_CTX ? "weeb-autosave:" + FICHA_CTX.id : "weeb-autosave";
+/* Modo "3D de las demos" (editor.html?base=1, se entra desde el admin): se edita la base que usan todas las demos.
+   "Guardar base" no cambia nada de lo que ven los salones. "Publicar en las demos" actualiza todas, con controles y respaldo para volver atrás. */
+const BASE_CTX = (() => {
+  try {
+    if (FICHA_CTX || !/[?&]base=1(&|$)/.test(location.search)) return null;
+    let t = ""; const m = /[#&]t=([^&]+)/.exec(location.hash);
+    if (m) { t = decodeURIComponent(m[1]); try { sessionStorage.setItem("tuweeb_admin_token", t); } catch (e) {} history.replaceState(null, "", location.pathname + location.search); }
+    else { try { t = sessionStorage.getItem("tuweeb_admin_token") || ""; } catch (e) {} }
+    if (!t) { location.replace("admin/?ed=__base"); return null; }
+    return { api: "https://script.google.com/macros/s/AKfycbyTcTreVN0lQHTxzxbIEGoyF7g7UCDmAZekwLk_10tdAQSR3SbHWt-_bg1wr3ueZ9VK/exec" };
+  } catch (e) { return null; }
+})();
+const baseLlamar = (accion, datos) => fetch(BASE_CTX.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: accion, token: sessionStorage.getItem("tuweeb_admin_token") || "" }, datos || {})) })
+  .then((r) => r.json()).then((j) => { if (j && j.sesion) throw new Error("Tu sesión del admin venció. Entrá de nuevo al admin y volvé a abrir el editor."); if (!j || !j.ok) throw new Error((j && j.mensaje) || "No se pudo."); return j.data; });
+/* Lo que se ve al compartir una demo por WhatsApp: siempre el de tuweeb, nunca el de un salón. */
+const SEO_DEMOS = { title: "tuweeb — Tu web 3D con reservas online", description: "Tu web 3D con reservas online e invitaciones para tu salón de fiestas. Tocá el link y recorrela desde el celular.", url: "https://demo.tuweeb.com/", image: "https://demo.tuweeb.com/assets/og-demo.jpg?v=2", imageW: "1200", imageH: "630", imageAlt: "", siteName: "tuweeb", jsonld: false };
+/* ?foto=1: el Diseñador abre el editor escondido solo para sacar fotos; guarda aparte y no pisa el trabajo del editor normal */
+const FOTO_CTX = /[?&]foto=1(&|$)/.test(location.search);
+const AUTO_KEY = FOTO_CTX ? "weeb-autosave:_foto" : FICHA_CTX ? "weeb-autosave:" + FICHA_CTX.id : BASE_CTX ? "weeb-autosave:_base" : "weeb-autosave";
 const fichaLlamar = (accion, datos) => fetch(FICHA_CTX.api, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ action: accion, token: sessionStorage.getItem("tuweeb_admin_token") || "", id: FICHA_CTX.id }, datos || {})) })
   .then((r) => r.json()).then((j) => { if (j && j.sesion) throw new Error("Tu sesión del admin venció. Entrá de nuevo al admin y volvé a abrir el editor."); if (!j || !j.ok) throw new Error((j && j.mensaje) || "No se pudo."); return j.data; });
 function IBtn({ icon, kind, ...rest }) {
   return <button className={`ibtn ${kind || ""}`} {...rest}><Icon name={icon} size={16} /></button>;
 }
 /* Luces globales del sitio (fijas, sin sombras): se guardan en postFx. */
-const LIGHTS_DEF = { hemiSky: "#ffffff", hemiGround: "#9d8fb8", hemiIntensity: 0.7, ambColor: "#ffffff", ambIntensity: 0.25, dirColor: "#ffffff", dirIntensity: 1.1, dirAzimuth: 40, dirElevation: 55 };
+const LIGHTS_DEF = { hemiSky: "#ffffff", hemiGround: "#9d8fb8", hemiIntensity: 0.7, ambColor: "#ffffff", ambIntensity: 0.25, dirColor: "#ffffff", dirIntensity: 1.1, dirAzimuth: 40, dirElevation: 55, dirShadow: false, dirShadowArea: 18, dirShadowCel: false };
 const lightsOf = (pf) => { const o = {}; for (const k in LIGHTS_DEF) o[k] = pf && pf[k] != null ? pf[k] : LIGHTS_DEF[k]; return o; };
 function Group({ id, title, defaultOpen = true, toggle, children }) {
   const [open, setOpen] = useState(() => groupOpenState[id] ?? defaultOpen);
@@ -13295,6 +13643,8 @@ function App() {
   const stageIndex = stagesComputed.findIndex((s) => s.id === activeStage);
 
   const setObjBone = (id, fn) => setObjectTransformsByKf((prev) => { const ts = prev[id] || {}; const cur = ts[activeStage] || defaultObjectTransform(); const bn = fn({ ...(cur.bn || {}) }); return { ...prev, [id]: { ...ts, [activeStage]: { ...cur, bn } } }; });
+  const setObjVel = (id, vel) => setObjectTransformsByKf((prev) => { const ts = prev[id] || {}; const cur = ts[activeStage] || defaultObjectTransform(); return { ...prev, [id]: { ...ts, [activeStage]: { ...cur, vel } } }; });
+  const setObjAct = (id, act) => setObjectTransformsByKf((prev) => { const ts = prev[id] || {}; const cur = ts[activeStage] || defaultObjectTransform(); return { ...prev, [id]: { ...ts, [activeStage]: { ...cur, act } } }; });
   const setBoneAxis = (boneKey, axis, value) => {
     if (section === "objects" && selObj && selObj.rig) { setObjBone(selObj.id, (bn) => ({ ...bn, [boneKey]: { ...(bn[boneKey] || { x: 0, y: 0, z: 0 }), [axis]: value } })); return; }
     setPosesByKf((prev) => ({ ...prev, [activeStage]: { ...prev[activeStage], [boneKey]: { ...prev[activeStage][boneKey], [axis]: value } } }));
@@ -13694,6 +14044,49 @@ function App() {
     }).catch((e) => showMsg(e.message));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+  /* Modo base: si hay una base guardada (aunque todavía no esté publicada), se abre esa. */
+  useEffect(() => {
+    if (!BASE_CTX) return;
+    baseLlamar("adminBaseLeer").then((d) => {
+      if (d && d.existe && d.texto) { restoreProjectState(JSON.parse(d.texto)); setProjectLoaded(true); setTimeout(() => setProjectLoaded(false), 2500); showMsg("Se abrió la base guardada de las demos" + (d.publicada ? "" : " (todavía sin publicar)")); }
+      else showMsg("Es el 3D que hoy tienen las demos. «Guardar» no cambia nada; «Publicar» actualiza todas las demos; «Volver» las deja como estaban antes de la última publicación.");
+    }).catch((e) => showMsg(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const [baseOcupado, setBaseOcupado] = useState("");
+  const baseControlar = (snap) => {
+    if (window.TEMA && window.TEMA.demo) return "El editor quedó con el logo y los colores de una demo («" + (window.TEMA.nombre || window.TEMA.demo.nombre || "un salón") + "»). Cerrá esta pestaña y entrá de nuevo desde el admin con «3D de las demos».";
+    if (!(snap.objects || []).some((o) => o && /logo-slogan[.]svg/.test(o.url || ""))) return "Falta el logo de la plantilla (logo-slogan.svg): es el lugar donde va el logo de cada salón. Volvé a ponerlo antes de guardar.";
+    return "";
+  };
+  const baseGuardar = () => {
+    if (baseOcupado) return;
+    const snap = buildProjectSnapshot(), err = baseControlar(snap); if (err) { showMsg(err); return; }
+    setBaseOcupado("guardar");
+    baseLlamar("adminBaseGuardar", { texto: JSON.stringify(snap) })
+      .then(() => showMsg("Base guardada. Las demos todavía no cambian: cuando quieras, «Publicar»."))
+      .catch((e) => showMsg(e.message)).then(() => setBaseOcupado(""));
+  };
+  const basePublicar = () => {
+    if (baseOcupado) return;
+    const snap = buildProjectSnapshot(), err = baseControlar(snap); if (err) { showMsg(err); return; }
+    if (!window.confirm("¿Publicar este 3D en TODAS las demos?\n\nLas que los salones ya tienen abiertas cambian en uno o dos minutos. Queda la versión anterior para volver atrás.")) return;
+    let index;
+    try { index = temaPostExport(buildFullHtml(boneCode, scenesCode, movementCode, scrollLengthCode, objectsCode, modelUrlCode, postFxCode, charTransformCode, trailCode, reflectionCode, loaderCode, loaderCss, extrasCode, generateSeoPack({ ...seo, ...SEO_DEMOS }, dock, objects, sections, menu, fab), sectionsCode)); }
+    catch (e) { showMsg("No pude armar el sitio: " + e.message); return; }
+    setBaseOcupado("publicar"); showMsg("Publicando en las demos… puede tardar un minuto");
+    baseLlamar("adminBasePublicar", { index, proyecto: JSON.stringify(snap) })
+      .then(() => showMsg("Publicado. En uno o dos minutos se ve en todas las demos."))
+      .catch((e) => showMsg(e.message)).then(() => setBaseOcupado(""));
+  };
+  const baseVolver = () => {
+    if (baseOcupado) return;
+    if (!window.confirm("¿Volver las demos a la versión publicada anterior?")) return;
+    setBaseOcupado("volver");
+    baseLlamar("adminBaseVolver")
+      .then((d) => showMsg("Listo: las demos vuelven a la versión del " + ((d && d.fecha) || "respaldo anterior") + ". En uno o dos minutos se ve."))
+      .catch((e) => showMsg(e.message)).then(() => setBaseOcupado(""));
+  };
   const [fichaGuardando, setFichaGuardando] = useState(false);
   const [fichaWeb, setFichaWeb] = useState(null);   // { repo, repoUrl } si ese salón ya tiene su web creada
   const [publicando, setPublicando] = useState(false);
@@ -14049,7 +14442,7 @@ function App() {
       const ml = inv.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(), new THREE.Quaternion(...quat), new THREE.Vector3(1, 1, 1)));
       const pp = new THREE.Vector3(), qq = new THREE.Quaternion(), ss = new THREE.Vector3(); ml.decompose(pp, qq, ss);
       const e = new THREE.Euler().setFromQuaternion(qq, "YXZ");
-      patch.rx = (e.x * 180) / Math.PI; patch.rotationY = (e.y * 180) / Math.PI; patch.rz = (e.z * 180) / Math.PI;
+      patch.rx = (e.x * 180) / Math.PI; patch.rotationY = (e.y * 180) / Math.PI; patch.rz = selObj.type === "model" ? 0 : (e.z * 180) / Math.PI;
     }
     setObjectTransformsByKf((prev) => { const ts = prev[selObj.id] || {}; const cur = ts[activeStage] || defaultObjectTransform(); return { ...prev, [selObj.id]: selObj.fixed ? Object.fromEntries(Object.entries(ts).map(([k, t]) => [k, { ...t, ...patch }])) : { ...ts, [activeStage]: { ...cur, ...patch } } }; });
   };
@@ -14087,7 +14480,7 @@ function App() {
       const t = tfNow(selObj.id);
       const mode = selObj.type === "light" || selObj.fixed ? "translate" : gizmoMode === "rotateLocal" ? "rotate" : gizmoMode;
       const space = gizmoMode === "rotateLocal" && mode === "rotate" ? "local" : "world";
-      gizmoProps = { key: "o" + selObj.id + mode + space, mode, space, pos: [...t.position], rot: [t.rx || 0, t.rotationY || 0, t.rz || 0], onChange: (p, q) => gizmoApplyRef.current && gizmoApplyRef.current(p, q) };
+      gizmoProps = { key: "o" + selObj.id + mode + space, mode, space, pos: [...t.position], rot: [t.rx || 0, t.rotationY || 0, selObj.type === "model" ? 0 : (t.rz || 0)], onChange: (p, q) => gizmoApplyRef.current && gizmoApplyRef.current(p, q) };
     }
   }
   const toast = msgToast ? msgToast : projectLoaded ? "Proyecto cargado" : downloaded ? "index.html descargado" : copiedWhich === "editor" ? "Editor copiado: pegalo en el archivo del repo" : copiedWhich ? "Copiado" : null;
@@ -14501,6 +14894,8 @@ function App() {
                 {o.rev && <Slider label="Arco de la revolución (grados · 0 = vuelta completa)" min={0} max={360} step={5} value={o.revArc || 0} onChange={(v) => updateObject(o.id, { revArc: v })} />}
                 {o.rev && <div style={{ fontSize: 10.5, opacity: 0.6, lineHeight: 1.35 }}>El SVG se lee como el perfil de medio corte: el borde izquierdo es el eje de giro y el alto es la altura real. Aro = un círculo separado del borde izquierdo; esfera = media circunferencia pegada al borde.</div>}
                 <Slider label="Bisel (borde redondeado)" min={0} max={1} step={0.01} value={o.bev ?? 0.3} onChange={(v) => updateObject(o.id, { bev: v })} />
+                {!o.rev && <Slider label="Curvar (grados · + adelante, − atrás)" min={-180} max={180} step={1} value={o.curva || 0} onChange={(v) => updateObject(o.id, { curva: v })} />}
+                {!o.rev && !!o.curva && <SelectRow label="Curvar a lo" value={o.curvaEje === "ancho" ? "ancho" : "alto"} onChange={(v) => updateObject(o.id, { curvaEje: v })} options={[["alto", "Largo (hoja, tobogán)"], ["ancho", "Ancho (teja, canaleta)"]]} />}
                 <Slider label="Suavidad de curvas (0 = auto)" min={0} max={64} step={1} value={o.seg || 0} onChange={(v) => updateObject(o.id, { seg: v })} />
                 <SelectRow label="Material" value={o.mat || "plastic"} onChange={(v) => updateObject(o.id, { mat: v, matRough: null })} options={Object.entries(SVG_MATS).map(([k, m]) => [k, m.label])} />
                 <ColorRow label="Color" value={o.matColor || "#ffffff"} onChange={(v) => updateObject(o.id, { matColor: v })} />
@@ -14664,7 +15059,7 @@ function App() {
           ))}
         </nav>
         <div className="main">
-          <div className="topbar">
+          <div className="topbar" style={BASE_CTX || FICHA_CTX ? { flexWrap: "wrap", rowGap: 6 } : undefined}>
             <span className="brand">WEEB<b>/</b>SCENE</span><span className="grow" />
             <label className="ibtn" title="Abrir proyecto (.json)"><Icon name="open" size={16} />
               <input type="file" accept=".json,application/json" onChange={(e) => { loadProject(e.target.files[0]); e.target.value = ""; }} />
@@ -14672,8 +15067,11 @@ function App() {
             <IBtn icon="undo" title="Deshacer (Ctrl+Z)" disabled={histRef.current.idx <= 0 && histVer >= 0} onClick={() => histGo(-1)} />
             <IBtn icon="redo" title="Rehacer (Ctrl+Y)" disabled={!canRedo} onClick={() => histGo(1)} />
             <IBtn icon="file" title="Guardar proyecto (.json)" onClick={saveProject} />
-            {FICHA_CTX && <button className="ibtn acc" style={{ width: "auto", padding: "0 10px", fontSize: 12, fontWeight: 600 }} title={"Guardar este 3D en la ficha de " + FICHA_CTX.id} disabled={fichaGuardando} onClick={guardarEnFicha}>{fichaGuardando ? "Guardando…" : "Guardar en la ficha"}</button>}
-            {FICHA_CTX && fichaWeb && <button className="ibtn acc" style={{ width: "auto", padding: "0 10px", fontSize: 12, fontWeight: 600 }} title={"Publicar este 3D en la web de " + FICHA_CTX.id} disabled={publicando} onClick={publicarEnWeb}>{publicando ? "Publicando…" : "Publicar en su web"}</button>}
+            {BASE_CTX && <button className="ibtn acc" style={{ width: "auto", padding: "0 8px", fontSize: 12, fontWeight: 600 }} title="Guardar base: guarda este 3D como base de las demos (no cambia nada de lo que ven los salones)" disabled={!!baseOcupado} onClick={baseGuardar}>{baseOcupado === "guardar" ? "…" : "Guardar"}</button>}
+            {BASE_CTX && <button className="ibtn acc" style={{ width: "auto", padding: "0 8px", fontSize: 12, fontWeight: 600 }} title="Publicar en las demos: actualiza todas las demos con este 3D" disabled={!!baseOcupado} onClick={basePublicar}>{baseOcupado === "publicar" ? "…" : "Publicar"}</button>}
+            {BASE_CTX && <button className="ibtn" style={{ width: "auto", padding: "0 8px", fontSize: 12 }} title="Volver a la anterior: vuelve las demos a la versión publicada anterior" disabled={!!baseOcupado} onClick={baseVolver}>{baseOcupado === "volver" ? "…" : "Volver"}</button>}
+            {FICHA_CTX && <button className="ibtn acc" style={{ width: "auto", padding: "0 8px", fontSize: 12, fontWeight: 600 }} title={"Guardar este 3D en la ficha de " + FICHA_CTX.id} disabled={fichaGuardando} onClick={guardarEnFicha}>{fichaGuardando ? "Guardando…" : "Guardar en la ficha"}</button>}
+            {FICHA_CTX && fichaWeb && <button className="ibtn acc" style={{ width: "auto", padding: "0 8px", fontSize: 12, fontWeight: 600 }} title={"Publicar este 3D en la web de " + FICHA_CTX.id} disabled={publicando} onClick={publicarEnWeb}>{publicando ? "Publicando…" : "Publicar en su web"}</button>}
             <IBtn icon="export" kind="acc" title="Exportar index.html" onClick={downloadFullHtml} />
           </div>
 
@@ -14969,6 +15367,9 @@ function App() {
                   <Slider label="Intens." min={0} max={5} step={0.01} value={lg.dirIntensity} onChange={(v) => setPostFxField("dirIntensity", v)} />
                   <Slider label="Azimut" min={0} max={360} step={1} value={lg.dirAzimuth} onChange={(v) => setPostFxField("dirAzimuth", v)} />
                   <Slider label="Altura" min={-90} max={90} step={1} value={lg.dirElevation} onChange={(v) => setPostFxField("dirElevation", v)} />
+                  <Switch checked={!!lg.dirShadow} onChange={(v) => setPostFxField("dirShadow", v)} label="Sombra del sol" />
+                  {lg.dirShadow && <Slider label="Área de sombra (m)" min={6} max={40} step={1} value={lg.dirShadowArea ?? 18} onChange={(v) => setPostFxField("dirShadowArea", v)} />}
+                  {lg.dirShadow && <Switch checked={!!lg.dirShadowCel} onChange={(v) => setPostFxField("dirShadowCel", v)} label="Sombra del sol también en celular (más pesado)" />}
                 </Group>
                 <Group id="phonelights" title="Spots: sombras y límite en celular">
                   <Switch checked={!!postFx.mobileShadows} onChange={(v) => setPostFxField("mobileShadows", v)} label="Sombras de los spots en celular (más pesado)" />
@@ -15201,6 +15602,15 @@ function App() {
                 </div>
                 {selObj && selObj.rig && (
                   <Group id="objbones" title={`Huesos de ${selObj.label} (pose actual)`}>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", margin: "2px 0 4px" }}>
+                      <span style={{ fontSize: 12, whiteSpace: "nowrap" }}>Acción desde esta pose</span>
+                      <select style={{ flex: 1 }} value={((objectTransformsByKf[selObj.id] || {})[activeStage] || {}).act || ""} onChange={(e) => setObjAct(selObj.id, e.target.value)}>
+                        <option value="">Ninguna (usa los huesos)</option>
+                        {Object.keys(ANIM_LIB).map((k) => <option key={k} value={k}>{ANIM_LIB[k].label}</option>)}
+                      </select>
+                    </div>
+                    {(((objectTransformsByKf[selObj.id] || {})[activeStage] || {}).act || "") && <Slider label="Velocidad (1 = normal)" min={0.3} max={2} step={0.05} value={((objectTransformsByKf[selObj.id] || {})[activeStage] || {}).vel ?? 1} onChange={(v) => setObjVel(selObj.id, v)} />}
+                    <div style={{ fontSize: 11, opacity: 0.7, marginBottom: 6 }}>La hace hasta la pose siguiente. Correr y subir escalera van al ritmo de lo que avanza (giralo en la pose para que mire hacia donde va); saltar hace un salto en ese tramo; las demás se repiten solas.</div>
                     <div className="tools">
                       <Btn icon="copy" title="Copia los giros del lado izquierdo al derecho (espejo)" onClick={() => setObjBone(selObj.id, (bn) => { BONE_DEFS.forEach(([key]) => { if (key[0] !== "l" || !/^l[A-Z]/.test(key)) return; const v = bn[key] || { x: 0, y: 0, z: 0 }; bn["r" + key.slice(1)] = { x: v.x, y: -v.y || 0, z: -v.z || 0 }; }); return bn; })}>Espejar izq → der</Btn>
                       <Btn icon="reset" title="Deja todos los huesos en reposo en esta pose" onClick={() => setObjBone(selObj.id, () => ({}))}>Reposo</Btn>
