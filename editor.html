@@ -10562,6 +10562,21 @@ const juegosDemo = (p) => {
     if (!p || !Array.isArray(p.objects)) return p;
     /* el logo de las banderas: marciano plano de un color (el dibujo con capas se veía mal en 3D) */
     if (p.objects.some((o) => o && /^bandera logo/.test(o.label || "") && /marciano\.svg$/.test(o.url || ""))) p = { ...p, objects: p.objects.map((o) => (o && /^bandera logo/.test(o.label || "") && /marciano\.svg$/.test(o.url || "") ? { ...o, url: "./assets/models/marciano-bandera.svg" } : o)) };
+    /* Fuego del cohete: al agruparlo, solo la pose 1 quedó bien; en las demás poses las piezas quedaron en 0 y escala 1 (fuera de lugar).
+       Se copia la pose 1 de «labio interior de la tobera» y de todo lo que cuelga de él a las demás poses, así parte con el cohete. Una sola vez. */
+    {
+      const TF = p.objectTransformsByKf || {}, raiz = p.objects.find((o) => o && /labio interior de la tobera/i.test(o.label || ""));
+      const kf0 = (p.stages && p.stages[0] && p.stages[0].id) || null;
+      if (raiz && kf0 && TF[raiz.id] && TF[raiz.id][kf0]) {
+        const ids = [raiz.id]; for (let i = 0; i < ids.length; i++) p.objects.forEach((o) => { if (o && o.parent === ids[i]) ids.push(o.id); });
+        const roto = Object.entries(TF[raiz.id]).some(([k, t]) => k !== kf0 && t && Math.abs((t.scale || 1) - (TF[raiz.id][kf0].scale || 1)) > 1e-3);
+        if (roto) {
+          const T2 = { ...TF };
+          ids.forEach((id) => { const b = TF[id] && TF[id][kf0]; if (!b) return; const m = {}; Object.keys(TF[id]).forEach((k) => { m[k] = { ...b, hidden: TF[id][k] ? TF[id][k].hidden : b.hidden }; }); T2[id] = m; });
+          p = { ...p, objectTransformsByKf: T2 };
+        }
+      }
+    }
     /* logo de las banderas: de 0.25 a 0.20 (una sola vez: solo si sigue en 0.25) */
     const T0 = p.objectTransformsByKf || {};
     const logos = p.objects.filter((o) => o && /^bandera logo/.test(o.label || "")).map((o) => o.id).filter((id) => Object.values(T0[id] || {}).some((t) => t && Math.abs((t.scale || 0) - 0.25) < 1e-6));
