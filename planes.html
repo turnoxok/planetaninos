@@ -323,6 +323,7 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   @keyframes sigF{50%{transform:translateY(6px)}}
   @keyframes sigC{0%,100%{opacity:.25}40%{opacity:1}}
   @media (prefers-reduced-motion:reduce){.sigue,.sigue .ch i{animation:none}.sigue .ch i{opacity:.9}}
+  @media (max-width:400px){.tabs button b{display:none}}
   @media (max-width:900px){
     /* planes uno al lado del otro: se deslizan con el dedo y se ve asomar el siguiente */
     .plans,.plans.dos{display:flex;grid-template-columns:none;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 7vw;padding:18px 7vw 12px;margin-left:calc(-1 * clamp(16px,4vw,40px));margin-right:calc(-1 * clamp(16px,4vw,40px));scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;max-width:none}
