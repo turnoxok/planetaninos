@@ -486,7 +486,7 @@ function armar(c){
       head='<div class="ph"><h2>Plan Despegue</h2>'+(tag?'<p>'+esc(tag)+'</p>':'')+'<img class="rk" src="'+ROCK+'" alt=""></div>';
       body='<ul class="inc">'+rest.map(function(x,k){return '<li style="--k:'+k+'">'+esc(x)+'</li>'}).join('')+'</ul>';
     }
-    return '<article class="plan '+kind+(top?' top':'')+'" style="--d:'+(i*130)+'ms">'+(top&&c.pgDestacado?'<span class="badge">'+esc(c.pgDestacado)+'</span>':'')+head+(chips&&kind!=='k-promo'?'<div class="meta">'+chips+'</div>':'')+body+'<div class="bands">'+bands+'</div><p class="sena">'+cuota(p)+'</p><a class="go" href="./reservar/">'+esc(c.pgBotonPlan||'Reservar este combo')+'</a></article>'}).join('');
+    return '<article class="plan '+kind+(top?' top':'')+'" style="--d:'+(i*130)+'ms">'+(top&&c.pgDestacado?'<span class="badge">'+esc(c.pgDestacado)+'</span>':'')+head+(chips&&kind!=='k-promo'?'<div class="meta">'+chips+'</div>':'')+body+'<div class="bands">'+bands+'</div><p class="sena">'+cuota(p)+'</p><a class="go" href="./reservar/?plan='+encodeURIComponent(p.id)+'">'+esc(c.pgBotonPlan||'Reservar este combo')+'</a></article>'}).join('');
   /* Bautismos (datos que pasó el salón). Se consultan por WhatsApp porque las fechas son pocas y se arreglan una por una. */
   (function(){var tel=String(c.whatsapp||'').replace(/\D/g,''),sec=$('bautismoSec'),box=$('bautismos');if(!sec||!box)return;
     var BAU=[
@@ -498,7 +498,7 @@ function armar(c){
        inc:['Salón climatizado','Galería semicubierta y parque','Cocina equipada','Servicio de 2 mozos','Limpieza del espacio y emergencias médicas','Mesa principal','Candy bar y fondo decorativo','Vajilla de vidrio para 50 adultos','Vajilla plástica para 10 niños','Juegos básicos del predio para los niños (sin inflables ni pelotero)']}];
     box.innerHTML=BAU.map(function(b,i){
       var msg='Hola! Quiero consultar fecha para un bautismo ('+b.nombre.toLowerCase()+')';
-      var go='./reservar/';
+      var bp=(c.planes||[]).filter(function(q){return /bautism/i.test(q.nombre)&&new RegExp('\\b'+b.nombre.replace(/\D/g,'')+'\\b').test(q.nombre)})[0],go='./reservar/'+(bp?'?plan='+encodeURIComponent(bp.id):'?tipo=bautismo');
       return '<article class="plan '+b.k+'" style="--d:'+(i*130)+'ms"><div class="ph"><h2>'+esc(b.nombre)+'</h2><p>'+esc(b.tag)+'</p><img class="rk" src="'+ROCK+'" alt=""></div>'+
         '<div class="meta">'+b.chips.map(function(x){return '<b>'+esc(x)+'</b>'}).join('')+'</div>'+
         '<ul class="inc">'+b.inc.map(function(x,n){return '<li style="--k:'+n+'">'+esc(x)+'</li>'}).join('')+'</ul>'+
@@ -521,10 +521,10 @@ function armar(c){
       '<div class="meta">'+b.chips.map(function(x){return '<b>'+esc(x)+'</b>'}).join('')+'</div>'+
       '<ul class="inc">'+b.inc.map(function(x,n){return '<li style="--k:'+n+'">'+esc(x)+'</li>'}).join('')+'</ul>'+
       '<div class="bands"><div class="band"><h4>Lunes a jueves</h4><div class="pr"><strong>'+money(lj)+'</strong></div></div><div class="band"><h4>Viernes a domingo y feriados</h4><div class="pr"><strong>'+money(fs)+'</strong></div></div></div>'+
-      '<p class="sena">Reservá la fecha con una seña de '+money(sena)+'.</p><a class="go" href="./reservar/">Reservar fecha</a></article>'}).join('');
+      '<p class="sena">Reservá la fecha con una seña de '+money(sena)+'.</p><a class="go" href="./reservar/'+(function(){var q=np.filter(function(x){return b.k==='k-noche'?/cena/i.test(x.nombre):/finger|estaci/i.test(x.nombre)})[0];return q?'?plan='+encodeURIComponent(q.id):'?tipo=noche'})()+'">Reservar fecha</a></article>'}).join('');
     $('nochePrecios').innerHTML='<div><small>Lunes a jueves</small><strong>'+money(lj)+'</strong></div><div><small>Viernes, sábados, domingos y feriados</small><strong>'+money(fs)+'</strong></div><div><small>Hora adicional</small><strong>'+money(100000)+'</strong></div>';
     $('nocheNotas').innerHTML='<p><b>Modalidad y capacidad:</b> al reservar se elige una de las dos modalidades. No se combinan ni se puede superar el límite de invitados de la elegida. El salón se prepara antes, según la modalidad contratada.</p><p><b>A tener en cuenta:</b> la comida y las bebidas quedan a cargo del cliente. No incluye decoración, catering, DJ ni animación.</p>';
-    $('nocheCta').innerHTML='<a class="a1" href="./reservar/">Reservar con seña de '+money(sena)+'</a>'+(tel?'<a class="a2" target="_blank" rel="noopener" href="https://wa.me/'+tel+'?text='+encodeURIComponent('Hola! Quiero consultar por Planeta de Noche')+'">Consultar por WhatsApp</a>':'');
+    $('nocheCta').innerHTML='<a class="a1" href="./reservar/?tipo=noche">Reservar con seña de '+money(sena)+'</a>'+(tel?'<a class="a2" target="_blank" rel="noopener" href="https://wa.me/'+tel+'?text='+encodeURIComponent('Hola! Quiero consultar por Planeta de Noche')+'">Consultar por WhatsApp</a>':'');
     sec.hidden=false;if(location.hash==='#noche')setTimeout(function(){sec.scrollIntoView({behavior:'smooth'})},300)})();
   (function(){var el=document.querySelectorAll('#planes .plan,#bautismos .plan,#nochePlanes .plan');if(!('IntersectionObserver' in window)){el.forEach(function(e){e.classList.add('in')});return}
     var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{threshold:.12});el.forEach(function(e){io.observe(e)})})();
@@ -548,7 +548,7 @@ function armar(c){
       return '<div class="pcell"><h4>'+esc(p.nombre)+'</h4><div class="v">'+money(v)+(ah>0?'<s>'+money(mx)+'</s>':'')+'</div><div class="l">'+esc((gp.et||'promo').toLowerCase())+' · transferencia o efectivo</div>'+(ah>0?'<span class="sv">Ahorrás '+money(ah)+'</span>':'')+'</div>'}).join('');
     var p2=planes[Math.min(1,planes.length-1)],v2=pr(p2,gp.ref),m2=Math.max.apply(null,turnos.map(function(t){return pr(p2,t)}));
     var cuando=esc(dias(gp.dias).toLowerCase())+', '+esc(gp.turnos.map(function(t){return hh(t.inicio)+' a '+hh(t.fin)}).join(' · '))+' hs';
-    sec.innerHTML='<div class="promo" aria-labelledby="pro"><span class="pill">'+esc(c.pgPromoPill||'Promo')+'</span><h2 id="pro">'+esc(c.pgPromoTitulo||'')+'</h2><p class="t">'+esc(c.pgPromoTexto||'')+' <b>Válida '+cuando+'.</b></p><div class="pgrid">'+cel+'</div>'+(m2>v2?'<p class="calc">¿Cómo se calcula el ahorro? Es el precio más alto del combo (tachado) menos el precio de la promo. Por ejemplo, '+esc(p2.nombre)+': '+money(m2)+' − '+money(v2)+' = '+money(m2-v2)+'.</p>':'')+'<a class="btn" href="./reservar/">❄️ '+esc(c.pgPromoBoton||'Reservar')+'</a><small>Con la seña te queda la fecha y el precio congelados.</small></div>';
+    sec.innerHTML='<div class="promo" aria-labelledby="pro"><span class="pill">'+esc(c.pgPromoPill||'Promo')+'</span><h2 id="pro">'+esc(c.pgPromoTitulo||'')+'</h2><p class="t">'+esc(c.pgPromoTexto||'')+' <b>Válida '+cuando+'.</b></p><div class="pgrid">'+cel+'</div>'+(m2>v2?'<p class="calc">¿Cómo se calcula el ahorro? Es el precio más alto del combo (tachado) menos el precio de la promo. Por ejemplo, '+esc(p2.nombre)+': '+money(m2)+' − '+money(v2)+' = '+money(m2-v2)+'.</p>':'')+'<a class="btn" href="./reservar/'+(function(){var q=planes.filter(function(x){return /promo/i.test(x.nombre)})[0];return q?'?plan='+encodeURIComponent(q.id):''})()+'">❄️ '+esc(c.pgPromoBoton||'Reservar')+'</a><small>Con la seña te queda la fecha y el precio congelados.</small></div>';
     sec.hidden=false}else sec.hidden=true;
 }
 var P=window.__planes,listo=false;
