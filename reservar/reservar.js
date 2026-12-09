@@ -67,6 +67,8 @@ async function calendario() {
     cel.push(h('button', { class: (libres ? 'libre' : sl.some(s => s.estado === 'ocupado') ? 'lleno' : '') + (f === S.fecha ? ' sel' : ''), disabled: !mostrable, 'aria-label': flarga(f) + (libres ? ' disponible' : ' no disponible'), onclick: () => { S.fecha = f; calendario2(); } }, i));
   }
   const cont = h('div', { id: 'horarios' }), hayLugar = Object.keys(d.dias).some(k => k.startsWith(S.mes) && d.dias[k].some(x => x.estado === 'libre' && slotVale(x))), wsp = wa(`Hola! Quiero consultar fechas para una fiesta en ${S.pub.nombre}.`);
+  if (S.autoMes && !hayLugar && S.mes < fin) { S.mes = sumMes(S.mes, 1); return calendario(); }   /* recién elegido el plan: abre en el primer mes con lugar */
+  S.autoMes = false;
   pagina(S.fecha && mesDe(S.fecha) === S.mes ? 2 : 1, h('h2', { class: 't' }, 'Elegí el día'), avisoPre(), h('div', { class: 'nav' }, S.mes > ini ? h('button', { class: 'mes', type: 'button', 'aria-label': 'Ir a ' + nomMes(sumMes(S.mes, -1)), onclick: () => { S.mes = sumMes(S.mes, -1); S.fecha = ''; calendario(); } }, h('span', { class: 'ar' }, '‹'), h('span', null, mesCorto(sumMes(S.mes, -1)))) : h('span'), h('h3', null, nomMes(S.mes)), S.mes < fin ? h('button', { class: 'mes', type: 'button', 'aria-label': 'Ir a ' + nomMes(sumMes(S.mes, 1)), onclick: () => { S.mes = sumMes(S.mes, 1); S.fecha = ''; calendario(); } }, h('span', null, mesCorto(sumMes(S.mes, 1))), h('span', { class: 'ar' }, '›')) : h('span')),
     h('div', { class: 'cal' }, cel), hayLugar ? h('p', { class: 'muted small', style: 'margin:.6rem 0' }, 'Los días con borde de color tienen lugar. Podés reservar hasta ' + nomMes(fin) + '.') : h('div', { class: 'card', style: 'margin:.8rem 0' }, h('b', null, 'Todavía no hay horarios disponibles en ' + nomMes(S.mes) + '.'), h('p', { class: 'muted small', style: 'margin:.3rem 0 .7rem' }, S.mes < fin ? 'Probá con el mes siguiente' + (wsp ? ' o escribinos y te ayudamos a encontrar fecha.' : '.') : 'Escribinos y te ayudamos a encontrar fecha.'), wsp ? h('a', { class: 'btn soft sm', href: wsp, target: '_blank', rel: 'noopener' }, 'Escribinos por WhatsApp') : ''), cont);
   if (S.mes < fin) dispMes(sumMes(S.mes, 1)).catch(() => {}); if (S.mes > ini) dispMes(sumMes(S.mes, -1)).catch(() => {});
@@ -323,7 +325,7 @@ document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && FZ) cerr
 function elegirPlan(p, desdeLink) {
   S.pre = { plan: p, turno: '' }; S.plan = null; S.fecha = ''; S.slot = null;
   if (((S.cfg.festejos || []).find(f => f.clave === tipoDe(p.nombre)) || {}).asistente) { S.asis = true; Object.assign(A, { cumple: '', ini: '', slot: null, fecha: '', plan: null, adic: [], hora: '' }); if (desdeLink) A.nino = A.edad = ''; return asisInicio(); }
-  S.asis = false; calendario();
+  S.asis = false; S.autoMes = true; S.mes = new Date().getFullYear() + '-' + pad(new Date().getMonth() + 1); calendario();
 }
 
 /* ───── 2. datos y confirmación ───── */
