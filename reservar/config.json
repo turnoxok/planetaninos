@@ -24,5 +24,39 @@
    "sinNino": true,
    "sinExtras": true
   }
+ ],
+ "festejos": [
+  {
+   "clave": "cumple",
+   "titulo": "Cumple",
+   "sub": "Cumpleaños infantiles",
+   "icono": "🎂",
+   "orden": [
+    "promo",
+    "^plan despegue$",
+    "plus"
+   ],
+   "asistente": true
+  },
+  {
+   "clave": "bautismo",
+   "titulo": "Bautismo",
+   "sub": "Un festejo en familia",
+   "icono": "🕊️",
+   "orden": [
+    "40",
+    "60"
+   ]
+  },
+  {
+   "clave": "noche",
+   "titulo": "Planeta de Noche",
+   "sub": "Eventos para grandes",
+   "icono": "🌙",
+   "orden": [
+    "cena",
+    "finger"
+   ]
+  }
  ]
 }
