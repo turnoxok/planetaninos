@@ -246,7 +246,7 @@ function asisCombo() {
 const DN = { 1: 'lunes', 2: 'martes', 3: 'miércoles', 4: 'jueves', 5: 'viernes', 6: 'sábado', 0: 'domingo' }, ORD = [1, 2, 3, 4, 5, 6, 0];
 function diasTxt(d) { const on = ORD.filter(x => String(d).split(',').map(y => y.trim()).filter(y => y !== '').map(Number).includes(x)), runs = []; let cur = [];
   ORD.forEach(x => { if (on.includes(x)) cur.push(x); else if (cur.length) { runs.push(cur); cur = []; } }); if (cur.length) runs.push(cur);
-  const t = runs.map(r => r.length >= 3 ? DN[r[0]] + ' a ' + DN[r[r.length - 1]] : r.map(x => DN[x]).join(' y ')).join(' y '); return t.charAt(0).toUpperCase() + t.slice(1); }
+  const t = runs.map(r => r.length >= 3 ? DN[r[0]] + ' a ' + DN[r[r.length - 1]] : r.map(x => DN[x].endsWith('s') ? DN[x] : DN[x] + 's').join(' y ')).join(' y '); return t.charAt(0).toUpperCase() + t.slice(1); }
 const hcorta = x => String(x).replace(/^0(?=\d)/, '').replace(/:00$/, '');
 const festejosLista = () => (S.cfg.festejos || []).map(f => ({ ...f, planes: planesDeFestejo(f.clave) })).filter(f => f.planes.length);
 function planesDeFestejo(clave) {
@@ -261,8 +261,13 @@ function diasDePlan(p) {
   const g = [], idx = {};
   act.slice().sort((a, b) => (a.inicio < b.inicio ? -1 : 1)).forEach(t => { const pr = valePlan(p, t.id).precio, k = t.dias + '|' + pr; if (idx[k] == null) { idx[k] = g.length; g.push({ dias: t.dias, precio: pr, horas: [] }); } const hs = hcorta(t.inicio) + ' a ' + hcorta(t.fin); if (!g[idx[k]].horas.includes(hs)) g[idx[k]].horas.push(hs); });
   g.sort((a, b) => ORD.indexOf(Number(String(a.dias).split(',')[0])) - ORD.indexOf(Number(String(b.dias).split(',')[0])));
-  const fp = fer.length ? Math.max(...fer.map(t => valePlan(p, t.id).precio)) : null;
-  return { grupos: g, feriado: fp, sena: (act[0] || ts[0]) ? valePlan(p, (act[0] || ts[0]).id).sena : 0 };
+  /* mismo precio y horario en distintos días: una sola línea ("Todos los días" si son los 7) */
+  const m = []; g.forEach(x => { const y = m.find(z => z.precio === x.precio && z.horas.join() === x.horas.join()); if (y) y.dias = [...new Set(String(y.dias + ',' + x.dias).split(','))].join(','); else m.push({ ...x }); });
+  m.forEach(x => { x.txt = String(x.dias).split(',').length >= 7 ? 'Todos los días' : diasTxt(x.dias); });
+  let fp = fer.length ? Math.max(...fer.map(t => valePlan(p, t.id).precio)) : null;
+  const fin = m.find(x => String(x.dias).split(',').includes('6'));   /* feriados al precio del fin de semana: se suman a esa línea */
+  if (fp != null && fin && fin.precio === fp) { fin.txt += ' y feriados'; fp = null; }
+  return { grupos: m, feriado: fp, sena: (act[0] || ts[0]) ? valePlan(p, (act[0] || ts[0]).id).sena : 0 };
 }
 const partes = p => { const it = String(p.descripcion || '').split(' · ').map(x => x.trim()).filter(Boolean); return { tag: (it.find(x => x.charAt(0) === '*') || '').slice(1).trim(), inc: it.filter(x => x.charAt(0) !== '*') }; };
 const nomCorto = p => String(p.nombre).replace(/^Planeta de Noche\s*·\s*/i, '');
@@ -290,8 +295,8 @@ function abrirPlanes(f, abridor) {
   const plan = p => { const pt = partes(p), d = diasDePlan(p);
     return h('article', { class: 'fzp' }, h('h3', null, nomCorto(p)), pt.tag ? h('p', { class: 'fzp-tag' }, pt.tag) : '',
       pt.inc.length ? [h('h4', null, 'Qué incluye'), h('ul', { class: 'fzp-inc' }, pt.inc.map(x => h('li', null, x)))] : '',
-      h('h4', null, 'Días y precio'), h('div', { class: 'fzp-dias' }, d.grupos.map(g => h('div', { class: 'fzp-d' }, h('div', null, h('b', null, diasTxt(g.dias)), h('small', null, g.horas.join(' · ') + ' hs')), h('strong', null, money(g.precio)))),
-        d.feriado != null ? h('div', { class: 'fzp-d' }, h('div', null, h('b', null, 'Feriados'), h('small', null, 'Según el feriado')), h('strong', null, money(d.feriado))) : ''),
+      h('h4', null, 'Días y precio'), h('div', { class: 'fzp-dias' }, d.grupos.map(g => h('div', { class: 'fzp-d' }, h('div', null, h('b', null, g.txt), h('small', null, g.horas.join(' · ') + ' hs')), h('strong', null, money(g.precio)))),
+        d.feriado != null ? h('div', { class: 'fzp-d' }, h('div', null, h('b', null, 'Feriados')), h('strong', null, money(d.feriado))) : ''),
       d.sena > 0 ? h('p', { class: 'muted small', style: 'margin:.6rem 0 0' }, 'Reservás la fecha con una seña de ' + money(d.sena) + '.') : '',
       h('button', { type: 'button', class: 'btn block', style: 'margin-top:.9rem', onclick: () => { cerrarPlanes(false, () => elegirPlan(p)); } }, 'Elegir este'));
   };
