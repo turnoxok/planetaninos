@@ -57,8 +57,9 @@ if(id){
       (document.body||R).appendChild(sp);
       if(!document.body)document.addEventListener('DOMContentLoaded',function(){if(!sp.parentNode&&R.classList.contains('tema-espera'))document.body.appendChild(sp)})}catch(e){}
     T.listo=new Promise(function(ok){var fin=function(){R.classList.remove('tema-espera');var sp=document.getElementById('tema-splash');if(sp)sp.remove();ok()};var tm=null;var mal=function(){clearTimeout(tm);if(CLIENTE){fin();return}var sp=document.getElementById('tema-splash');if(sp){sp.innerHTML='<img src="'+RAIZ+'reservar/tuweeb-icono.svg" alt="" width="64" height="64"><span style="text-align:center;max-width:280px">No pudimos abrir esta demo. Revisá tu conexión o que el link esté completo.</span><button type="button" style="all:unset;cursor:pointer;background:#e8693a;color:#fff;padding:12px 22px;border-radius:999px;font-weight:700" onclick="location.reload()">Reintentar</button>'}else fin()};
-      tm=setTimeout(mal,20000);
-      pedir().then(function(d){clearTimeout(tm);conDemo(d);aplicar();T.tarde=true;if(/^tuweeb · preparando/.test(document.title))document.title=(T.nombre||'tuweeb')+' · demo';if(window.__temaListo)window.__temaListo();fin()},function(){mal()})});
+      tm=setTimeout(mal,CLIENTE?8000:20000);
+      /* web propia, primera visita: usa la copia de su marca que está en el mismo sitio (tema-datos.json, llega al instante) en vez de esperar al servidor; la del servidor se trae por atrás y queda guardada para la próxima */
+      (CLIENTE?fetch(RAIZ+'tema-datos.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){if(!d||!d.nombre)throw 0;d.id=id;ls('s',CK+id,JSON.stringify(d));pedir().catch(function(){});return d}).catch(function(){return pedir()}):pedir()).then(function(d){clearTimeout(tm);conDemo(d);aplicar();T.tarde=true;if(/^tuweeb · preparando/.test(document.title))document.title=(T.nombre||'tuweeb')+' · demo';if(window.__temaListo)window.__temaListo();fin()},function(){mal()})});
   }
   /* cinta de demo: en el sitio, planes, galería e invitaciones siempre se ve que es una demo y cómo entrar al panel */
   if(!CLIENTE&&!/\/crear\//.test(location.pathname)&&window.top===window.self){
