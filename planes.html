@@ -316,6 +316,8 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   .dots i.on{width:22px;background:#fff}
   .dots small{margin-left:8px;font-size:.78rem;opacity:.8}
   /* cartel «Seguí bajando», como el del 3D */
+  .sigue.flota{position:fixed;left:0;right:0;width:max-content;bottom:calc(92px + env(safe-area-inset-bottom,0px));margin:0 auto;z-index:70;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
+  .sigue.flota.on{opacity:1;visibility:visible;transition:opacity .25s}
   .sigue{display:flex;flex-direction:column;align-items:center;gap:.35rem;margin:30px auto 0;padding:.7rem 1.5rem .6rem;border-radius:999px;background:rgba(20,12,36,.58);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 28px rgba(0,0,0,.28);color:#fff;font:700 .9rem 'Montserrat',system-ui,sans-serif;letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;cursor:pointer;animation:sigF 1.9s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
   .sigue .ch{display:flex;flex-direction:column;align-items:center;line-height:0}
   .sigue .ch i{display:block;width:13px;height:13px;margin-top:-6px;border-right:3px solid #5bd0e7;border-bottom:3px solid #5bd0e7;transform:rotate(45deg);opacity:.25;animation:sigC 1.9s ease-in-out infinite}
@@ -364,7 +366,6 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
 
   <div class="plans" id="planes" data-g="cumple" style="margin-top:26px" aria-busy="true"><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div></div>
   <div class="dots" data-for="planes" data-g="cumple" aria-hidden="true"></div>
-  <button type="button" class="sigue" id="sigue" data-g="cumple"><span>Seguí bajando</span><span class="ch" aria-hidden="true"><i></i><i></i></span></button>
 
   <section class="blk pin" id="pinSec" data-g="cumple" aria-labelledby="agr"><div class="pi">
     <h2 id="pgCanjeTitulo"></h2>
@@ -630,7 +631,12 @@ function dots(){[].slice.call(document.querySelectorAll('.dots')).forEach(functi
   [].slice.call(d.querySelectorAll('i')).forEach(function(x,i){x.className=i===k?'on':''})})}
 ['planes','bautismos','nochePlanes'].forEach(function(id){var c=document.getElementById(id);if(!c)return;var tk=0;c.addEventListener('scroll',function(){if(!tk)tk=requestAnimationFrame(function(){tk=0;dots()})},{passive:true});new MutationObserver(dots).observe(c,{childList:true})});
 addEventListener('resize',dots);
-document.getElementById('sigue').addEventListener('click',function(){var p=document.getElementById('pinSec');if(p)scrollTo({top:p.getBoundingClientRect().top+scrollY-70,behavior:'smooth'})});
+/* «Seguí bajando» dentro de «¿Despegue o Despegue Plus?»: si la persona se queda quieta antes de que aparezca «No es otro plan…», aparece el cartel; ni bien vuelve a bajar, se va */
+(function(){var pin=document.getElementById('pinSec'),stg=document.getElementById('upgrade');if(!pin||!stg)return;
+  var c=document.createElement('div');c.className='sigue flota';c.setAttribute('aria-hidden','true');c.innerHTML='<span>Seguí bajando</span><span class="ch"><i></i><i></i></span>';document.body.appendChild(c);
+  var tm=0;function enCurso(){if(W.getAttribute('data-ver')!=='cumple'||pin.hidden||getComputedStyle(pin).height===getComputedStyle(pin.firstElementChild).height)return false;var r=pin.getBoundingClientRect();if(r.top>90||r.bottom<innerHeight)return false;var p=parseFloat(getComputedStyle(stg).getPropertyValue('--p'))||0;return p<.95}
+  var mirar=function(){c.classList.toggle('on',enCurso())};
+  addEventListener('scroll',function(){c.classList.remove('on');clearTimeout(tm);tm=setTimeout(mirar,700)},{passive:true});})();
 })();
 </script>
 <script>(function(){var o=document.getElementById('ops');if(!o)return;try{var d=TEMA.salonDatos();document.getElementById('opLink').href=d.maps}catch(e){}
