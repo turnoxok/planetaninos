@@ -249,7 +249,7 @@ const DN = { 1: 'lunes', 2: 'martes', 3: 'miércoles', 4: 'jueves', 5: 'viernes'
 function diasTxt(d) { const on = ORD.filter(x => String(d).split(',').map(y => y.trim()).filter(y => y !== '').map(Number).includes(x)), runs = []; let cur = [];
   ORD.forEach(x => { if (on.includes(x)) cur.push(x); else if (cur.length) { runs.push(cur); cur = []; } }); if (cur.length) runs.push(cur);
   const t = runs.map(r => r.length >= 3 ? DN[r[0]] + ' a ' + DN[r[r.length - 1]] : r.map(x => DN[x].endsWith('s') ? DN[x] : DN[x] + 's').join(' y ')).join(' y '); return t.charAt(0).toUpperCase() + t.slice(1); }
-const hcorta = x => String(x).replace(/^0(?=\d)/, '').replace(/:00$/, '');
+const hcorta = x => { const t = String(x).replace(/:00$/, ''); return /^0[0-5]\b/.test(t) ? t : t.replace(/^0(?=\d)/, ''); };   /* 21 a 01 hs (después de medianoche queda con el cero) */
 const festejosLista = () => (S.cfg.festejos || []).map(f => ({ ...f, planes: planesDeFestejo(f.clave) })).filter(f => f.planes.length);
 function planesDeFestejo(clave) {
   const rk = p => { const o = (S.cfg.festejos.find(f => f.clave === clave) || {}).orden || []; const i = o.findIndex(r => new RegExp(r, 'i').test(p.nombre)); return i < 0 ? 99 : i; };

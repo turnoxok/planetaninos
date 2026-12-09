@@ -1,0 +1,49 @@
+# Planeta Niños — web del cliente (tuweeb)
+
+Dominio: **planetaninos.tuweeb.com** · repo `turnoxok/planetaninos` · cliente `planetaninos` en la fábrica.
+Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
+
+## Qué tiene
+- Web 3D con su marca (letrero con el marciano), juegos, cohete, banderas, botón **Noche** con luna en la barra, combos, reservas online, panel, galería, invitación y mapa ("Cómo llegar" encima del sitio).
+- Tipos de evento con color en reservas y panel: **Cumpleaños**, **Bautismos** y **Planeta de Noche** (21 a 01 hs). Bautismo y Noche no piden datos del chico ni invitados extra (`sinNino` / `sinExtras`).
+- Reservas: primero «¿Qué festejás?» (Cumple, Bautismo, Planeta de Noche). Cada opción abre una ventana encima (en celu sube desde abajo) con sus planes: nombre, qué incluye, precio, días y «Elegir este». Se cierra con la X, tocando afuera, con Esc o con el botón atrás del celu.
+  - Cumple: Promo Diciembre, Plan Despegue y Despegue Plus → nombre y edad → invitados → día → horario → adicionales → resumen.
+  - Bautismo y Noche: sus 2 planes → calendario solo con los días y horarios de ese plan (abre en el primer mes con lugar) → datos.
+  - Hora de inicio fija (no usa la hora a elección).
+- Planes (`planes.html`): cada botón entra a reservar con ese plan ya elegido (`reservar/?plan=ID`); el botón general de Noche abre la ventana de Noche (`?tipo=noche`).
+- Panel: abre al instante con lo último visto, se instala como app con logo y nombre de Planeta Niños, inicio con botonera, «Cumples que vuelven» (envío automático **apagado**) y botón **«Enviar contrato»** (WhatsApp con el texto; el Word lo adjunta Ronaldo).
+- Invitación nueva (la del molde) con el letrero de Planeta Niños, el marciano y los colores de su ficha. Video habilitado.
+- Vista previa al compartir con dirección e imagen propias.
+- `README.md` es viejo: no confiar en él; manda esta hoja.
+
+## Cómo se trabaja acá
+- Este repo es **solo de este cliente**. Se trabaja solo lo que el cliente (o Ronaldo para él) pidió. Nada de pruebas ni ideas nuevas acá: eso va al chat máster y al repo `turnoxok/pruebas`. Para ver cómo están hechas las mejoras, mirar (solo lectura) `turnoxok/demo` (el molde) y `turnoxok/atipicoeventos`. Nunca modificarlos.
+- Hablarle a Ronaldo simple, corto y con voseo. Nada técnico.
+- Antes de hacer algo, decir en una línea qué se entendió y qué no se va a tocar. Si algo no está claro, una sola pregunta. Nunca suponer.
+- Si se habla de "lo de otro chat" u "otro repo", preguntar cuál.
+- Decir que no cuando algo es riesgoso. Lo que anda no se toca.
+- No tocar sin pedido: planes, precios, turnos, bloqueos ni la planilla (los datos de diciembre que dicen EJEMPLO no se borran salvo que Ronaldo lo pida); tipos de reserva; su 3D y su loader; su editor. Las contraseñas las pone Ronaldo.
+- Palabras fijas: **apagar** = no se ve pero queda guardado; **sacar/borrar** = se elimina; **probar** = aparte, sin publicar; **publicar** = en vivo.
+- Para probar reservas sin publicar: subir a una rama aparte y cargarla encima de la página en vivo desde el navegador (nunca confirmar una reserva de verdad).
+- Al terminar algo, actualizar esta hoja (sección "Estado") y avisarle a Ronaldo en una línea.
+
+## Dónde vive cada cosa (para Claude)
+- Se publica con GitHub Pages desde `main`, con dominio propio (archivo `CNAME`). Todo lo que se sube a `main` queda en vivo.
+- `index.html` lo genera el editor: Ronaldo publica el 3D desde el admin → ficha del salón → editor (es `editor.html` de este repo, con el 3D guardado adentro en `embedded-project-b64`) → «Publicar en su web». **Eso reemplaza `index.html` entero.** Lo que tenga que quedar va en el motor de `editor.html` o en archivos aparte, nunca solo a mano en `index.html`.
+- **Armado automático** (`.github/workflows/armar.yml`): después de cada publicación, GitHub arma la web con las herramientas de `turnoxok/demo` (app.js propio y piezas `bk-*` del 3D comprimidas, logo aparte en `bk-*-logo`) y sube «Web armada (automático)». Tarda unos 10 minutos; mientras tanto la web anda igual (más lenta). Si falla, no sube nada.
+- El motor de `editor.html` tiene los arreglos de Atípico: loader que se va apenas la entrada está lista (sin recorrido de calentamiento a la vista) y lectura de piezas comprimidas. El editor también agrega solo el botón Noche de la barra y los juegos del demo si el proyecto no los trae.
+- `tema.js` (propio de este cliente, `CLIENTE='planetaninos'`, marca embebida): en la primera visita usa `tema-datos.json` del mismo sitio en vez de esperar al servidor, y no muestra la pantalla ni la pestaña de tuweeb. `tema-datos.json` es una copia fija de la ficha (sin logo): si cambian nombre, mail o WhatsApp en la ficha, actualizarla. Versión actual: `tema.js?v=56` en todas las páginas, también en `editor.html`.
+- Reservas y panel usan la fábrica compartida (Apps Script). No se toca desde acá: si algo necesita un cambio ahí, se le explica a Ronaldo qué pedirle al chat de demo. Config: `reservar/config.json` (`cliente`, `tipos`, `festejos`) y `panel/config.json` (`cliente`, `tipos`, `contrato`).
+- `reservar/reservar.js` es el del molde más lo propio de Planeta Niños, todo bajo `S.cfg.festejos` (funciones `festejos`, `abrirPlanes`, `elegirPlan`, `diasDePlan`). Los planes de cada festejo salen del panel por tipo (nombre del plan) y se ordenan con `orden` de `festejos`.
+- Pagos, vencimientos y suspensión: admin de tuweeb (demo.tuweeb.com/admin).
+
+## Estado
+Actualizado el 09/12/2026.
+- 09/12: se trajeron las mejoras del molde (tomadas de Atípico), cuidando lo propio de Planeta Niños:
+  - Velocidad: armado automático después de publicar (probado: la primera vez armó y subió sola), abre sin esperar al servidor, 3D comprimido (celu ~3,5 MB en vez de ~5,7) y loader que se va apenas la entrada está lista. Al armarla volvió el botón **Noche** a la barra (la última publicación del 03/12 lo había sacado; el editor ya lo tenía).
+  - Panel: abre al instante, se instala con logo y nombre de Planeta Niños, inicio con botonera y «Cumples que vuelven» con el envío automático apagado. El contrato sigue igual. Falta que Ronaldo lo mire por dentro (necesita su clave).
+  - Invitación nueva con letrero, marciano y colores de Planeta Niños.
+  - Reservas con «¿Qué festejás?», ventana de planes y planes.html con el plan ya elegido. Probado en celu y compu: cumple (Promo), bautismo (40) y noche (Finger) hasta el último paso, sin confirmar.
+- Pendiente (fábrica, pedirlo al chat de demo): activar las copias automáticas para `planetaninos` (así `tema-datos.json` y `planes-datos.json` se actualizan solos cada hora).
+- Para revisar con el salón: la Promo Diciembre dice «válida hasta el 31 de diciembre», pero en el panel tiene precio en todos los horarios sin fecha de fin, así que hoy también se puede reservar en enero con ese precio.
+- Bautismos en planes usa el cohete como imagen «por ahora».
