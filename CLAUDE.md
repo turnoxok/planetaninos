@@ -11,6 +11,7 @@ Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
   - Bautismo y Noche: sus 2 planes → calendario solo con los días y horarios de ese plan (abre en el primer mes con lugar) → datos.
   - Hora de inicio fija (no usa la hora a elección).
 - Planes (`planes.html`): cada botón entra a reservar con ese plan ya elegido (`reservar/?plan=ID`); el botón general de Noche abre la ventana de Noche (`?tipo=noche`).
+- Planes tiene pestañas fijas arriba (Cumples · Bautismos · De Noche; `#bautismos` y `#noche` abren la suya). En el celu los planes se deslizan de costado con puntos abajo y lo incluido en todos los combos va en una fila que se desliza. Después de los planes de cumple está el cartel «Seguí bajando» (igual al del 3D) que lleva a «¿Despegue o Despegue Plus?».
 - Panel: abre al instante con lo último visto, se instala como app con logo y nombre de Planeta Niños, inicio con botonera, «Cumples que vuelven» (envío automático **apagado**) y botón **«Enviar contrato»** (WhatsApp con el texto; el Word lo adjunta Ronaldo).
 - Invitación nueva (la del molde) con el letrero de Planeta Niños, el marciano y los colores de su ficha. Video habilitado.
 - Vista previa al compartir con dirección e imagen propias.
@@ -44,6 +45,7 @@ Actualizado el 09/12/2026.
   - Panel: abre al instante, se instala con logo y nombre de Planeta Niños, inicio con botonera y «Cumples que vuelven» con el envío automático apagado. El contrato sigue igual. Falta que Ronaldo lo mire por dentro (necesita su clave).
   - Invitación nueva con letrero, marciano y colores de Planeta Niños.
   - Reservas con «¿Qué festejás?», ventana de planes y planes.html con el plan ya elegido. Probado en celu y compu: cumple (Promo), bautismo (40) y noche (Finger) hasta el último paso, sin confirmar.
+- 09/12: planes más corto (en el celu, de ~19.000 a ~10.500 de alto): pestañas por festejo, planes que se deslizan de costado y cartel «Seguí bajando». Probado en celu, compu y pantalla chica.
 - Pendiente (fábrica, pedirlo al chat de demo): activar las copias automáticas para `planetaninos` (así `tema-datos.json` y `planes-datos.json` se actualizan solos cada hora).
 - Para revisar con el salón: la Promo Diciembre dice «válida hasta el 31 de diciembre», pero en el panel tiene precio en todos los horarios sin fecha de fin, así que hoy también se puede reservar en enero con ese precio.
 - Bautismos en planes usa el cohete como imagen «por ahora».

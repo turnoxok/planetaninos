@@ -300,6 +300,43 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   .cargando{grid-column:1/-1;text-align:center;opacity:.8;padding:40px 0}
   .cargando a{font-weight:800}
   [hidden]{display:none!important}
+  /* Pestañas Cumples · Bautismos · Planeta de Noche: cada festejo en su lugar, sin un scroll eterno */
+  .tabs{position:sticky;top:calc(58px + env(safe-area-inset-top,0px));z-index:60;display:flex;gap:6px;margin:6px auto 0;padding:5px;max-width:560px;border-radius:999px;background:rgba(var(--t-1e3a19-rgb,30,58,25),.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px -14px rgba(0,0,0,.6)}
+  .tabs button{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 8px;border:0;border-radius:999px;background:none;color:#fff;font:700 .86rem 'Montserrat',system-ui,sans-serif;white-space:nowrap;cursor:pointer;opacity:.78;transition:background .2s,color .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
+  .tabs button span{overflow:hidden;text-overflow:ellipsis}
+  .tabs button[aria-selected="true"]{opacity:1;background:var(--tc);color:var(--tx);box-shadow:0 6px 16px -8px rgba(0,0,0,.6)}
+  .tabs button[data-t="cumple"]{--tc:var(--t-b1c74d,#b1c74d);--tx:var(--t-1e3a19,#1e3a19)}
+  .tabs button[data-t="bautismo"]{--tc:#bfe3fa;--tx:#2e5a78}
+  .tabs button[data-t="noche"]{--tc:#3b2d86;--tx:#ffe28c}
+  .wrap[data-ver="cumple"] [data-g]:not([data-g="cumple"]),.wrap[data-ver="bautismo"] [data-g]:not([data-g="bautismo"]),.wrap[data-ver="noche"] [data-g]:not([data-g="noche"]){display:none}
+  .wrap[data-ver] [data-g="bautismo"],.wrap[data-ver] [data-g="noche"]{margin-top:26px}
+  /* puntos de los planes que se deslizan (celular) */
+  .dots{display:none;align-items:center;justify-content:center;gap:8px;margin:6px 0 0}
+  .dots i{width:8px;height:8px;border-radius:999px;background:rgba(255,255,255,.35);transition:width .25s,background .25s}
+  .dots i.on{width:22px;background:#fff}
+  .dots small{margin-left:8px;font-size:.78rem;opacity:.8}
+  /* cartel «Seguí bajando», como el del 3D */
+  .sigue{display:flex;flex-direction:column;align-items:center;gap:.35rem;margin:30px auto 0;padding:.7rem 1.5rem .6rem;border-radius:999px;background:rgba(20,12,36,.58);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 28px rgba(0,0,0,.28);color:#fff;font:700 .9rem 'Montserrat',system-ui,sans-serif;letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;cursor:pointer;animation:sigF 1.9s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
+  .sigue .ch{display:flex;flex-direction:column;align-items:center;line-height:0}
+  .sigue .ch i{display:block;width:13px;height:13px;margin-top:-6px;border-right:3px solid #5bd0e7;border-bottom:3px solid #5bd0e7;transform:rotate(45deg);opacity:.25;animation:sigC 1.9s ease-in-out infinite}
+  .sigue .ch i:nth-child(2){animation-delay:.22s}
+  @keyframes sigF{50%{transform:translateY(6px)}}
+  @keyframes sigC{0%,100%{opacity:.25}40%{opacity:1}}
+  @media (prefers-reduced-motion:reduce){.sigue,.sigue .ch i{animation:none}.sigue .ch i{opacity:.9}}
+  @media (max-width:400px){.tabs button b{display:none}}
+  @media (max-width:900px){
+    /* planes uno al lado del otro: se deslizan con el dedo y se ve asomar el siguiente */
+    .plans,.plans.dos{display:flex;grid-template-columns:none;gap:14px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding:0 7vw;padding:18px 7vw 12px;margin-left:calc(-1 * clamp(16px,4vw,40px));margin-right:calc(-1 * clamp(16px,4vw,40px));scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;max-width:none}
+    .plans::-webkit-scrollbar{display:none}
+    .plans>.plan{flex:0 0 min(86%,420px);scroll-snap-align:center;scroll-snap-stop:always}
+    .plans>.cargando{flex:1 0 100%}
+    .noche-sec .plans{margin-left:-20px;margin-right:-20px;scroll-padding:0 20px;padding-left:20px;padding-right:20px}
+    .dots{display:flex}
+    /* lo incluido en todos los combos: una fila que se desliza, para llegar rápido a los planes */
+    .incl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:calc(-1 * clamp(16px,4vw,40px));margin-right:calc(-1 * clamp(16px,4vw,40px));padding:2px clamp(16px,4vw,40px) 4px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}
+    .incl::-webkit-scrollbar{display:none}.incl span{flex:none;white-space:nowrap}
+    .tabs{font-size:.8rem}.tabs button{font-size:.8rem;gap:4px;padding:0 6px}
+  }
   .weeb-back{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:200;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px;border:0;border-radius:999px;background:rgba(var(--t-1e3a19-rgb,30,58,25),.82);color:#fff;font:400 .85rem 'Montserrat',system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
   .weeb-back:active{transform:scale(.96)}
   body{padding-top:68px!important}
@@ -308,40 +345,50 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="gGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a0"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#ff9d00"/></linearGradient><linearGradient id="gDrop" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a6efff"/><stop offset=".55" stop-color="#34b4f5"/><stop offset="1" stop-color="#1273d6"/></linearGradient></defs></svg>
 <a class="weeb-back" href="./">← Volver al sitio</a>
-<div class="wrap">
+<div class="wrap" data-ver="cumple">
   <div class="brand"><img src="./assets/models/planetaninos-logo.png" alt="Planeta Niños" /></div>
 
   <div class="eyebrow" id="pgEtiqueta">Planes y combos</div>
   <h1 id="pgTitulo">Elegí cómo querés festejar</h1>
   <div class="lead" id="pgBajada"></div>
 
-  <div class="blk" style="margin-top:0" id="incluidoSec" hidden>
+  <nav class="tabs" id="tabs" role="tablist" aria-label="¿Qué festejás?">
+    <button type="button" role="tab" id="tab-cumple" data-t="cumple" aria-selected="true" aria-controls="planes"><b aria-hidden="true">🎂</b><span>Cumples</span></button>
+    <button type="button" role="tab" id="tab-bautismo" data-t="bautismo" aria-selected="false" aria-controls="bautismoSec"><b aria-hidden="true">🕊️</b><span>Bautismos</span></button>
+    <button type="button" role="tab" id="tab-noche" data-t="noche" aria-selected="false" aria-controls="noche"><b aria-hidden="true">🌙</b><span>De Noche</span></button>
+  </nav>
+
+  <div class="blk" style="margin-top:22px" id="incluidoSec" data-g="cumple" hidden>
     <div class="incl" id="incluido" aria-label="Incluido en todos los combos"></div>
   </div>
 
-  <div class="plans" id="planes" style="margin-top:26px" aria-busy="true"><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div></div>
+  <div class="plans" id="planes" data-g="cumple" style="margin-top:26px" aria-busy="true"><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div></div>
+  <div class="dots" data-for="planes" data-g="cumple" aria-hidden="true"></div>
+  <button type="button" class="sigue" id="sigue" data-g="cumple"><span>Seguí bajando</span><span class="ch" aria-hidden="true"><i></i><i></i></span></button>
 
-  <section class="blk pin" aria-labelledby="agr"><div class="pi">
+  <section class="blk pin" id="pinSec" data-g="cumple" aria-labelledby="agr"><div class="pi">
     <h2 id="pgCanjeTitulo"></h2>
     <p class="sub" id="pgCanjeTexto"></p>
     <div class="up" id="upgrade"></div></div>
   </section>
 
-  <section class="blk" id="promoSec" hidden></section>
-  <section class="blk" id="bautismoSec" aria-labelledby="bauTit" hidden>
+  <section class="blk" id="promoSec" data-g="cumple" hidden></section>
+  <section class="blk" id="bautismoSec" data-g="bautismo" aria-labelledby="bauTit" hidden>
     <h2 id="bauTit">Bautismos</h2>
     <p class="sub">Un festejo cómodo para compartir en familia, entre grandes y chicos, sin preocuparse por la organización.</p>
     <div class="plans dos" id="bautismos"></div>
+    <div class="dots" data-for="bautismos" aria-hidden="true"></div>
     <p class="bau-nota" id="bauNota"></p>
   </section>
 
 
-  <section class="noche-sec" id="noche" aria-labelledby="nocheTit" hidden>
+  <section class="noche-sec" id="noche" data-g="noche" aria-labelledby="nocheTit" hidden>
     <svg class="luna-top" viewBox="0 0 64 64" aria-hidden="true"><path d="M40 6a26 26 0 1 0 18 44A22 22 0 0 1 40 6z" fill="#ffe28c"/><circle cx="30" cy="30" r="3" fill="#f2c95c"/><circle cx="22" cy="42" r="2" fill="#f2c95c"/></svg>
     <span class="n-tag">Para grandes</span>
     <h2 id="nocheTit">Planeta de Noche</h2>
     <p class="sub">Un espacio para encontrarse, celebrar y disfrutar: cumpleaños de adultos, reuniones familiares, encuentros de amigos, despedidas y fiestas de fin de año.</p>
     <div class="plans dos" id="nochePlanes"></div>
+    <div class="dots" data-for="nochePlanes" aria-hidden="true"></div>
     <div class="n-precios" id="nochePrecios"></div>
     <div class="n-notas" id="nocheNotas"></div>
     <div class="n-cta" id="nocheCta"></div>
@@ -559,6 +606,31 @@ P.vivo.then(function(d){try{localStorage.setItem(P.clave(),JSON.stringify(d))}ca
   if(listo)return;
   $('planes').innerHTML='<p class="cargando">No pudimos cargar los planes ahora. <button type="button" id="reint" style="font:inherit;font-weight:800;background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer">Reintentar</button></p>';
   $('reint').onclick=function(){$('planes').innerHTML='<p class="cargando">Cargando…</p>';P.reintentar().then(function(d){try{localStorage.setItem(P.clave(),JSON.stringify(d))}catch(e){}pintar(d)}).catch(function(){$('planes').innerHTML='<p class="cargando">Sigue sin cargar. Revisá tu conexión y probá de nuevo en un rato.</p>'})};});
+})();
+</script>
+<script>
+/* Pestañas Cumples · Bautismos · De Noche, puntos de los planes que se deslizan y cartel «Seguí bajando». */
+(function(){
+var W=document.querySelector('.wrap'),T=document.getElementById('tabs'),B=[].slice.call(T.querySelectorAll('button')),SEC={cumple:'planes',bautismo:'bautismoSec',noche:'noche'},HASH={cumple:'#cumples',bautismo:'#bautismos',noche:'#noche'};
+function visible(t){var e=document.getElementById(SEC[t]);return !!e&&!e.hidden}
+function ver(t,ir){if(!visible(t))t='cumple';W.setAttribute('data-ver',t);B.forEach(function(b){b.setAttribute('aria-selected',b.getAttribute('data-t')===t?'true':'false')});
+  try{history.replaceState(null,'',location.pathname+location.search+(t==='cumple'?'':HASH[t]))}catch(e){}
+  if(ir){var y=T.getBoundingClientRect().top+scrollY-62;if(scrollY>y+4||ir==='siempre')scrollTo({top:Math.max(0,y),behavior:'smooth'})}
+  try{dispatchEvent(new Event('resize'))}catch(e){}dots()}
+B.forEach(function(b){b.addEventListener('click',function(){ver(b.getAttribute('data-t'),true)})});
+/* las pestañas de bautismos y noche aparecen cuando esas secciones tienen planes */
+function pest(){B.forEach(function(b){var t=b.getAttribute('data-t');b.hidden=t!=='cumple'&&!visible(t)});var x=W.getAttribute('data-ver');if(!visible(x))ver('cumple')}
+var h=location.hash,ini=/noche/.test(h)?'noche':/bautism/.test(h)?'bautismo':'cumple',pedida=ini!=='cumple';
+new MutationObserver(function(){pest();if(pedida&&visible(ini)){pedida=false;ver(ini,'siempre')}}).observe(W,{subtree:true,attributes:true,attributeFilter:['hidden']});
+pest();if(pedida&&visible(ini)){pedida=false;ver(ini,'siempre')}else if(!pedida)ver('cumple');
+/* puntos debajo de cada fila de planes (solo se ven en el celular) */
+function dots(){[].slice.call(document.querySelectorAll('.dots')).forEach(function(d){var c=document.getElementById(d.getAttribute('data-for'));if(!c)return;var n=c.querySelectorAll('.plan:not(.sk)').length;
+  if(d._n!==n){d._n=n;d.innerHTML=n>1?new Array(n+1).join('<i></i>')+'<small>Deslizá para ver más</small>':''}
+  if(n<2)return;var k=0,mejor=1e9,cx=c.getBoundingClientRect().left+c.clientWidth/2;[].slice.call(c.querySelectorAll('.plan')).forEach(function(p,i){var r=p.getBoundingClientRect(),dd=Math.abs(r.left+r.width/2-cx);if(dd<mejor){mejor=dd;k=i}});
+  [].slice.call(d.querySelectorAll('i')).forEach(function(x,i){x.className=i===k?'on':''})})}
+['planes','bautismos','nochePlanes'].forEach(function(id){var c=document.getElementById(id);if(!c)return;var tk=0;c.addEventListener('scroll',function(){if(!tk)tk=requestAnimationFrame(function(){tk=0;dots()})},{passive:true});new MutationObserver(dots).observe(c,{childList:true})});
+addEventListener('resize',dots);
+document.getElementById('sigue').addEventListener('click',function(){var p=document.getElementById('pinSec');if(p)scrollTo({top:p.getBoundingClientRect().top+scrollY-70,behavior:'smooth'})});
 })();
 </script>
 <script>(function(){var o=document.getElementById('ops');if(!o)return;try{var d=TEMA.salonDatos();document.getElementById('opLink').href=d.maps}catch(e){}
