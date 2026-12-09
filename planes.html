@@ -621,7 +621,7 @@ B.forEach(function(b){b.addEventListener('click',function(){ver(b.getAttribute('
 function pest(){B.forEach(function(b){var t=b.getAttribute('data-t');b.hidden=t!=='cumple'&&!visible(t)});var x=W.getAttribute('data-ver');if(!visible(x))ver('cumple')}
 var h=location.hash,ini=/noche/.test(h)?'noche':/bautism/.test(h)?'bautismo':'cumple',pedida=ini!=='cumple';
 new MutationObserver(function(){pest();if(pedida&&visible(ini)){pedida=false;ver(ini,'siempre')}}).observe(W,{subtree:true,attributes:true,attributeFilter:['hidden']});
-pest();if(!pedida)ver('cumple');
+pest();if(pedida&&visible(ini)){pedida=false;ver(ini,'siempre')}else if(!pedida)ver('cumple');
 /* puntos debajo de cada fila de planes (solo se ven en el celular) */
 function dots(){[].slice.call(document.querySelectorAll('.dots')).forEach(function(d){var c=document.getElementById(d.getAttribute('data-for'));if(!c)return;var n=c.querySelectorAll('.plan:not(.sk)').length;
   if(d._n!==n){d._n=n;d.innerHTML=n>1?new Array(n+1).join('<i></i>')+'<small>Deslizá para ver más</small>':''}
