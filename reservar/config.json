@@ -13,8 +13,7 @@
    "patron": "bautism",
    "nombre": "Bautismos",
    "color": "#6fb6e0",
-   "sinNino": true,
-   "sinExtras": true
+   "sinNino": true
   },
   {
    "clave": "noche",
