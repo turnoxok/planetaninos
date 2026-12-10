@@ -4491,7 +4491,9 @@ function bkCargar(f, cuenta) {
 }
 function bakedSvgGeo(key, lite) {
   if (typeof OBJECTS === "undefined" || typeof DecompressionStream === "undefined" || !window.fetch) return Promise.resolve(null);
-  let t = lite ? "lite" : "full";
+  /* siempre el paquete liviano: la primera visita baja ~3 MB en vez de ~8 y el 3D aparece mucho antes (en compu casi no se nota la diferencia) */
+  let t = "lite";
+  if (!lite &amp;&amp; key) { const ks0 = String(key).split("|"); if (ks0.length &gt; 4) { ks0[4] = "1"; key = ks0.join("|"); } }
   /* Si ya se está bajando (o se bajó) el otro paquete, se usa ese: así el 3D no se baja dos veces cuando la calidad cambia en medio de la carga. */
   const otro = lite ? "full" : "lite";
   if (!BK_P[t] &amp;&amp; BK_P[otro]) { t = otro; if (key) { const ks = String(key).split("|"); if (ks.length &gt; 4) { ks[4] = t === "lite" ? "1" : "0"; key = ks.join("|"); } } }
@@ -11537,7 +11539,7 @@ function buildFullHtml(boneCode, scenesCode, movementCode, scrollLengthCode, obj
       tpl.slice(im0, im1).replace(/"(https:\/\/esm\.sh\/[^"]+)"/g, (_, u) => { if (urls.indexOf(u) < 0) urls.push(u); return _; });
       const glbs = [];
       String(objectsCode || "").replace(/url:\s*"(\.\/[^"]+\.glb)"/g, (_, u) => { if (glbs.indexOf(u) < 0) glbs.push(u); return _; });
-      const warm = '<script>try{var q=new URLSearchParams(location.search).get("q"),c=(q==="2"?false:(q==="1"||q==="0")?true:(window.matchMedia&&matchMedia("(pointer: coarse)").matches))?"lite":"full";["json","bin.gz"].forEach(function(e){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.href="./bk-"+c+"."+e;document.head.appendChild(l);});}catch(e){}</' + 'script>';
+      const warm = '<script>try{var q=new URLSearchParams(location.search).get("q"),c=(q==="2"?false:(q==="1"||q==="0")?true:true)?"lite":"full";["json","bin.gz"].forEach(function(e){var l=document.createElement("link");l.rel="preload";l.as="fetch";l.crossOrigin="anonymous";l.href="./bk-"+c+"."+e;document.head.appendChild(l);});}catch(e){}</' + 'script>';
       const pre = ['<link rel="preconnect" href="https://esm.sh" crossorigin />'].concat(urls.map((u) => '<link rel="modulepreload" crossorigin href="' + u + '" />'), glbs.map((u) => '<link rel="preload" as="fetch" crossorigin href="' + u + '" />'), [warm]).join("\n");
       tpl = tpl.slice(0, im0) + pre + "\n" + tpl.slice(im0);
     }
