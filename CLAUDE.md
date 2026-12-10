@@ -10,6 +10,7 @@ Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
   - Cumple: Promo Diciembre, Plan Despegue y Despegue Plus → nombre y edad → invitados → día → horario → adicionales → resumen.
   - Bautismo y Noche: sus 2 planes → calendario solo con los días y horarios de ese plan (abre en el primer mes con lugar) → datos.
   - Hora de inicio fija (no usa la hora a elección).
+  - Invitados: si el plan tiene cantidad fija, la reserva arranca en lo que incluye y no pregunta la cantidad; los extras se suman de a uno y se cobran al precio por invitado extra del panel (vacío = no se ofrecen). La cantidad de Despegue, Plus, Promo y los dos de bautismo está en `reservar/config.json` → `incluye` (si en el panel se cargan niños y adultos del plan, mandan los del panel). Bautismo ya no tiene `sinExtras`. Noche se consulta por WhatsApp: no se tocó.
 - Planes (`planes.html`): cada botón entra a reservar con ese plan ya elegido (`reservar/?plan=ID`); el botón general de Noche abre la ventana de Noche (`?tipo=noche`).
 - Planes: lo incluido (etiquetas) va fijo arriba, para todos los planes; abajo, pestañas fijas (Cumples · Bautismos · De Noche; `#bautismos` y `#noche` abren la suya) que siempre llevan al título de su sección, estés arriba o abajo. En el celu los planes se deslizan de costado: se ven enseguida (asoma el de al lado), con un empujoncito de costado al llegar y puntos abajo; sin la barra flotante de WhatsApp / Cómo llegar. En «¿Despegue o Despegue Plus?», si la persona se queda quieta antes de que aparezca «No es otro plan, es completar tu Despegue», aparece abajo el cartel «Seguí bajando» (igual al del 3D) y se va ni bien vuelve a bajar.
 - Panel: abre al instante con lo último visto, se instala como app con logo y nombre de Planeta Niños, inicio con botonera, «Cumples que vuelven» (envío automático **apagado**) y botón **«Enviar contrato»** (WhatsApp con el texto; el Word lo adjunta Ronaldo).
@@ -47,6 +48,8 @@ Actualizado el 09/12/2026.
   - Reservas con «¿Qué festejás?», ventana de planes y planes.html con el plan ya elegido. Probado en celu y compu: cumple (Promo), bautismo (40) y noche (Finger) hasta el último paso, sin confirmar.
 - 09/12: planes más corto (en el celu, de ~19.000 a ~10.500 de alto): pestañas por festejo, planes que se deslizan de costado y cartel «Seguí bajando» dentro de Despegue o Plus (sale cuando se quedan quietos). Probado en celu, compu y pantalla chica.
 - 09/12: planes en el celu: pestañas llevan al título, planes visibles enseguida con empujoncito, etiquetas fijas arriba y sin barra flotante. Probado en celu.
+- 09/12: reservas con la cantidad que incluye cada plan y extras cobrados según el panel. Probado en vivo con Despegue (arranca en 30 y 40).
+- Pendiente (fábrica, si se quiere): permitir invitados extra sin costo (hoy el panel solo tiene «precio por extra» o «no se ofrecen»).
 - Pendiente (fábrica, pedirlo al chat de demo): activar las copias automáticas para `planetaninos` (así `tema-datos.json` y `planes-datos.json` se actualizan solos cada hora).
 - Para revisar con el salón: la Promo Diciembre dice «válida hasta el 31 de diciembre», pero en el panel tiene precio en todos los horarios sin fecha de fin, así que hoy también se puede reservar en enero con ese precio.
 - Bautismos en planes usa el cohete como imagen «por ahora».
