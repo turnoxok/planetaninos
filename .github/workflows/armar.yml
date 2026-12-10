@@ -52,6 +52,8 @@ jobs:
         if: steps.ver.outputs.armar == 'si'
         run: |
           rsync -a --exclude .git web/ /tmp/w/
+          # se arma siempre desde cero: las piezas viejas no coinciden con el 3D recién publicado (dejaban todo negro)
+          rm -f /tmp/w/bk-*.json /tmp/w/bk-*.bin.gz
           cp /tmp/w/index.html /tmp/export.html
           (cd /tmp/w && nohup python3 -m http.server 8795 >/tmp/srv.log 2>&1 &)
           sleep 2

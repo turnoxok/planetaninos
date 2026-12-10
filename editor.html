@@ -4479,6 +4479,8 @@ window.__SVG_GEO = SVG_GEO;
 function bkUrl(u) { u = String(u || ""); if (u.slice(0, 5) !== "data:") return u; let h = 2166136261; u.split("").forEach(function (c) { h = Math.imul(h ^ c.charCodeAt(0), 16777619) &gt;&gt;&gt; 0; }); return "data:" + u.length + ":" + h.toString(36); }
 /* Baja un paquete de piezas ya armadas. "cuenta": sus bytes se muestran en el contador de carga. */
 function bkCargar(f, cuenta) {
+  /* recién publicado (sin armar): las piezas armadas son de la versión anterior y no coinciden; se usan solo en la web armada */
+  if (document.querySelector('script[type="importmap"]')) return Promise.reject(new Error("sin armar"));
   if (!BK_P[f]) {
     BK_P[f] = Promise.all([
       fetch("./bk-" + f + ".json").then((r) =&gt; { if (!r.ok) throw new Error("sin bk"); return r.json(); }),
