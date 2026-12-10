@@ -637,7 +637,7 @@ addEventListener('resize',dots);
 if('IntersectionObserver' in window&&matchMedia('(max-width:900px)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
   var io=new IntersectionObserver(function(es){es.forEach(function(e){var c=e.target;if(!e.isIntersecting||c._nudge||c.querySelectorAll('.plan:not(.sk)').length<2)return;c._nudge=1;
     [].slice.call(c.querySelectorAll('.plan')).forEach(function(p){p.classList.add('in')});
-    setTimeout(function(){if(c.scrollLeft>4)return;c.scrollTo({left:Math.min(90,c.clientWidth*.22),behavior:'smooth'});setTimeout(function(){c.scrollTo({left:0,behavior:'smooth'})},520)},350)})},{threshold:.45});
+    setTimeout(function(){if(c.scrollLeft>4)return;c.style.scrollSnapType='none';c.scrollTo({left:Math.min(90,c.clientWidth*.22),behavior:'smooth'});setTimeout(function(){c.scrollTo({left:0,behavior:'smooth'});setTimeout(function(){c.style.scrollSnapType=''},600)},520)},350)})},{threshold:.45});
   ['planes','bautismos','nochePlanes'].forEach(function(id){var c=document.getElementById(id);if(c)io.observe(c)});}
 /* «Seguí bajando» dentro de «¿Despegue o Despegue Plus?»: si la persona se queda quieta antes de que aparezca «No es otro plan…», aparece el cartel; ni bien vuelve a bajar, se va */
 (function(){var pin=document.getElementById('pinSec'),stg=document.getElementById('upgrade');if(!pin||!stg)return;
