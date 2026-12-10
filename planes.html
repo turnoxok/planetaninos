@@ -623,7 +623,7 @@ function ver(t,ir){if(!visible(t))t='cumple';W.setAttribute('data-ver',t);B.forE
   try{dispatchEvent(new Event('resize'))}catch(e){}dots()}
 B.forEach(function(b){b.addEventListener('click',function(){ver(b.getAttribute('data-t'),true)})});
 /* las pestañas de bautismos y noche aparecen cuando esas secciones tienen planes */
-function pest(){B.forEach(function(b){var t=b.getAttribute('data-t');b.hidden=t!=='cumple'&&!visible(t)});var x=W.getAttribute('data-ver');if(!visible(x))ver('cumple')}
+function pest(){B.forEach(function(b){var t=b.getAttribute('data-t'),v=t!=='cumple'&&!visible(t);if(b.hidden!==v)b.hidden=v});/* solo si cambia: volver a poner el mismo valor dispara otra vez el observador y la página se colgaba */var x=W.getAttribute('data-ver');if(!visible(x))ver('cumple')}
 var h=location.hash,ini=/noche/.test(h)?'noche':/bautism/.test(h)?'bautismo':'cumple',pedida=ini!=='cumple';
 new MutationObserver(function(){pest();if(pedida&&visible(ini)){pedida=false;ver(ini,'siempre')}}).observe(W,{subtree:true,attributes:true,attributeFilter:['hidden']});
 pest();if(pedida&&visible(ini)){pedida=false;ver(ini,'siempre')}else if(!pedida)ver('cumple');
