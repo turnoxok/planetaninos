@@ -63,6 +63,8 @@ jobs:
             if [ "${n:-0}" -le 0 ]; then echo "::error::$q salió con 0 formas: no subo nada"; exit 1; fi
           done
           ! grep -q '<script type="importmap">' /tmp/w/index.html
+          # Planeta Niños: compu y celu bajan siempre el paquete liviano del 3D (~3 MB en vez de ~8), y app.js con versión para que no quede el viejo en caché
+          sed -i "s/:_ph)?'lite':'full'/:true)?'lite':'full'/; s#'./app.js'#'./app.js?v=$GITHUB_RUN_ID'#g" /tmp/w/index.html
       - name: Comprimir el 3D
         if: steps.ver.outputs.armar == 'si'
         run: |
