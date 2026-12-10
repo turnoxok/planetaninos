@@ -157,7 +157,27 @@ function asisInicio() {
   asPagina(1, h('h2', { class: 'asT' }, '¡Armemos la fiesta!'), h('p', { class: 'muted' }, 'Contanos del cumple y te mostramos los días, horarios y combos que te convienen.'), f);
 }
 
+/* Plan con cantidad fija (niños y adultos cargados en el panel): la reserva arranca en lo que incluye el plan; pasar de ahí son invitados extra,
+   que solo se ofrecen si el panel tiene precio por invitado extra, y se suman al total. */
+const incPlan = () => { const p = S.cfg.festejos && S.pre && S.pre.plan; return p && (p.ninos > 0 || p.adultos > 0) ? { ninos: Number(p.ninos) || 0, adultos: Number(p.adultos) || 0 } : null; };
+const extraPrecio = () => Number(S.pub && S.pub.extraPrecio) || 0;
+const extrasAsis = () => { const i = incPlan(); return i ? { ninos: Math.max(0, A.ninos - i.ninos), adultos: Math.max(0, A.adultos - i.adultos) } : { ninos: 0, adultos: 0 }; };
+const montoExtrasAsis = () => { const e = extrasAsis(); return (e.ninos + e.adultos) * extraPrecio(); };
+function asisInvitadosPlan(i) {
+  if (A.incDe !== S.pre.plan.id) { A.incDe = S.pre.plan.id; A.ninos = i.ninos; A.adultos = i.adultos; }
+  const conExtra = extraPrecio() > 0, tope = k => conExtra ? i[k] + 200 : i[k];
+  const num = k => h('div', { class: 'cnt' }, h('span', null, k === 'ninos' ? 'Niños' : 'Adultos'),
+    h('button', { type: 'button', 'aria-label': 'Menos', disabled: A[k] <= 0, onclick: () => { A[k] = Math.max(0, A[k] - 1); asisInvitados(); } }, '−'), h('b', null, A[k]),
+    h('button', { type: 'button', 'aria-label': 'Más', disabled: A[k] >= tope(k), onclick: () => { A[k] = Math.min(tope(k), A[k] + 1); asisInvitados(); } }, '+'));
+  const e = extrasAsis(), n = e.ninos + e.adultos;
+  asPagina(2, atrasBtn('Volver', asisInicio), h('h2', { class: 'asT' }, `¿Cuántos van a festejar con ${A.nino || 'el cumpleañero'}?`),
+    h('p', { class: 'muted' }, `Tu plan incluye ${[i.ninos > 0 && i.ninos + ' niños', i.adultos > 0 && i.adultos + ' adultos'].filter(Boolean).join(' y ')}.` + (conExtra ? ` Si vienen más, cada invitado extra suma ${money(extraPrecio())}.` : ' Ese es el máximo del plan.')),
+    h('div', { class: 'cnts' }, num('ninos'), num('adultos')),
+    n > 0 ? h('div', { class: 'card', style: 'margin:.2rem 0 1rem' }, h('b', null, `${n} ${n === 1 ? 'invitado extra' : 'invitados extra'}: + ${money(montoExtrasAsis())}`), h('p', { class: 'muted small', style: 'margin:.2rem 0 0' }, 'Se suma al precio del plan.')) : '',
+    h('button', { class: 'btn block', onclick: () => asisDias() }, 'Ver días y precios'));
+}
 function asisInvitados() {
+  { const i = incPlan(); if (i) return asisInvitadosPlan(i); }
   const num = k => h('div', { class: 'cnt' }, h('span', null, k === 'ninos' ? 'Niños' : 'Adultos'),
     h('button', { type: 'button', 'aria-label': 'Menos', onclick: () => { A[k] = Math.max(0, A[k] - 5); asisInvitados(); } }, '−'), h('b', null, A[k]),
     h('button', { type: 'button', 'aria-label': 'Más', onclick: () => { A[k] = Math.min(200, A[k] + 5); asisInvitados(); } }, '+'));
@@ -208,7 +228,7 @@ function asisCombo() {
   if (A.plan && !o.some(p => p.id === A.plan.id)) A.plan = null;
   if (S.cfg.festejos && S.pre && o.length) A.plan = o[0];
   const totEl = h('div', { class: 'astot' }), go = h('button', { class: 'btn block' }, 'Ver resumen');
-  const act = () => { const pl = A.plan ? o.find(p => p.id === A.plan.id) : null; go.disabled = !pl; totEl.replaceChildren(pl ? h('div', null, h('span', null, S.cfg.festejos ? 'Plan' : 'Combo'), h('b', null, money(pl.precio))) : h('div', null, h('span', { class: 'muted' }, 'Elegí un combo')), A.adic.length ? h('div', null, h('span', null, 'Adicionales'), h('b', null, '+ ' + money(totalAdic()))) : '', pl ? h('div', { class: 'tt' }, h('span', null, 'Total'), h('b', null, money(pl.precio + totalAdic()))) : ''); };
+  const act = () => { const pl = A.plan ? o.find(p => p.id === A.plan.id) : null; go.disabled = !pl; const mx = S.cfg.festejos ? montoExtrasAsis() : 0; totEl.replaceChildren(pl ? h('div', null, h('span', null, S.cfg.festejos ? 'Plan' : 'Combo'), h('b', null, money(pl.precio))) : h('div', null, h('span', { class: 'muted' }, 'Elegí un combo')), mx > 0 ? h('div', null, h('span', null, 'Invitados extra'), h('b', null, '+ ' + money(mx))) : '', A.adic.length ? h('div', null, h('span', null, 'Adicionales'), h('b', null, '+ ' + money(totalAdic()))) : '', pl ? h('div', { class: 'tt' }, h('span', null, 'Total'), h('b', null, money(pl.precio + mx + totalAdic()))) : ''); };
   const plan = p => { const r = regaloDe(p), ok = entra(p), nor = /Precio normal (\$[\d.]*\d)/.exec(p.descripcion || '');
     const menu = (/(Menú \d \([^)]*\))/.exec(p.descripcion || '') || [])[1] || (/^Sin comida/i.test(p.descripcion || '') ? 'Sin comida: la traés vos' : '');
     return h('label', { class: 'cmb' + (ok ? '' : ' chico') + (ok && p.precio === min ? ' barato' : '') },
@@ -361,8 +381,8 @@ function formulario(error) {
     fijo || (S.asis && S.cfg.festejos) ? incluyeEl : h('div', { class: 'grid2' }, h('label', { class: 'field' }, h('span', null, 'Cantidad de invitados'), h('input', { name: 'personas', type: 'number', min: '1', max: '500', inputmode: 'numeric' })), ''),
     fijo ? '' : incluyeEl,
     Number(S.pub.extraPrecio) > 0 && !tp.sinExtras ? h('div', { class: 'extras' }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Invitados extra (opcional) · ' + money(S.pub.extraPrecio) + ' cada uno'), h('div', { class: 'grid2' },
-      h('label', { class: 'field' }, h('span', null, 'Niños extra'), h('input', { name: 'ninosExtra', type: 'number', min: '0', max: '200', value: '0', inputmode: 'numeric', oninput: () => act() })),
-      h('label', { class: 'field' }, h('span', null, 'Adultos extra'), h('input', { name: 'adultosExtra', type: 'number', min: '0', max: '200', value: '0', inputmode: 'numeric', oninput: () => act() })))) : '',
+      h('label', { class: 'field' }, h('span', null, 'Niños extra'), h('input', { name: 'ninosExtra', type: 'number', min: '0', max: '200', value: String(S.asis && incPlan() ? extrasAsis().ninos : 0), inputmode: 'numeric', oninput: () => act() })),
+      h('label', { class: 'field' }, h('span', null, 'Adultos extra'), h('input', { name: 'adultosExtra', type: 'number', min: '0', max: '200', value: String(S.asis && incPlan() ? extrasAsis().adultos : 0), inputmode: 'numeric', oninput: () => act() })))) : '',
     h('label', { class: 'field' }, h('span', null, 'Comentarios (opcional)'), h('textarea', { name: 'nota', rows: 2, maxlength: '400', placeholder: S.pub.notaEjemplo ? 'Ej: ' + S.pub.notaEjemplo : '' })),
     payBox,
     h('div', { class: 'hp', 'aria-hidden': 'true' }, h('input', { name: 'xr_cmp', type: 'text', tabindex: '-1', autocomplete: 'off', readonly: 'readonly', 'data-lpignore': 'true', 'data-1p-ignore': 'true' })),
