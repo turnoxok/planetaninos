@@ -334,9 +334,11 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
     .plans>.cargando{flex:1 0 100%}
     .noche-sec .plans{margin-left:-20px;margin-right:-20px;scroll-padding:0 20px;padding-left:20px;padding-right:20px}
     .dots{display:flex}
-    /* lo incluido en todos los combos: una fila que se desliza, para llegar rápido a los planes */
-    .incl{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:calc(-1 * clamp(16px,4vw,40px));margin-right:calc(-1 * clamp(16px,4vw,40px));padding:2px clamp(16px,4vw,40px) 4px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 28px),transparent)}
-    .incl::-webkit-scrollbar{display:none}.incl span{flex:none;white-space:nowrap}
+    /* los planes se ven enseguida (el de al lado asoma); la animación es un empujoncito de costado al llegar */
+    .plans>.plan{opacity:1;transform:none;transition:box-shadow .3s}
+    .incl{gap:6px}.incl span{padding:6px 11px 6px 8px;font-size:.76rem;gap:6px}
+    .pn-bar{display:none!important}
+    .sigue.flota{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
     .tabs{font-size:.8rem}.tabs button{font-size:.8rem;gap:4px;padding:0 6px}
   }
   .weeb-back{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:200;display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 15px;border:0;border-radius:999px;background:rgba(var(--t-1e3a19-rgb,30,58,25),.82);color:#fff;font:400 .85rem 'Montserrat',system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap;-webkit-tap-highlight-color:transparent}
@@ -354,15 +356,16 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   <h1 id="pgTitulo">Elegí cómo querés festejar</h1>
   <div class="lead" id="pgBajada"></div>
 
+  <div class="blk" style="margin-top:0" id="incluidoSec" hidden>
+    <div class="incl" id="incluido" aria-label="Incluido en todos los combos"></div>
+  </div>
+
   <nav class="tabs" id="tabs" role="tablist" aria-label="¿Qué festejás?">
     <button type="button" role="tab" id="tab-cumple" data-t="cumple" aria-selected="true" aria-controls="planes"><b aria-hidden="true">🎂</b><span>Cumples</span></button>
     <button type="button" role="tab" id="tab-bautismo" data-t="bautismo" aria-selected="false" aria-controls="bautismoSec"><b aria-hidden="true">🕊️</b><span>Bautismos</span></button>
     <button type="button" role="tab" id="tab-noche" data-t="noche" aria-selected="false" aria-controls="noche"><b aria-hidden="true">🌙</b><span>De Noche</span></button>
   </nav>
 
-  <div class="blk" style="margin-top:22px" id="incluidoSec" data-g="cumple" hidden>
-    <div class="incl" id="incluido" aria-label="Incluido en todos los combos"></div>
-  </div>
 
   <div class="plans" id="planes" data-g="cumple" style="margin-top:26px" aria-busy="true"><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div><div class="plan sk"><i></i><i></i><i></i><i></i></div></div>
   <div class="dots" data-for="planes" data-g="cumple" aria-hidden="true"></div>
@@ -616,7 +619,7 @@ var W=document.querySelector('.wrap'),T=document.getElementById('tabs'),B=[].sli
 function visible(t){var e=document.getElementById(SEC[t]);return !!e&&!e.hidden}
 function ver(t,ir){if(!visible(t))t='cumple';W.setAttribute('data-ver',t);B.forEach(function(b){b.setAttribute('aria-selected',b.getAttribute('data-t')===t?'true':'false')});
   try{history.replaceState(null,'',location.pathname+location.search+(t==='cumple'?'':HASH[t]))}catch(e){}
-  if(ir){var y=T.getBoundingClientRect().top+scrollY-62;if(scrollY>y+4||ir==='siempre')scrollTo({top:Math.max(0,y),behavior:'smooth'})}
+  if(ir)requestAnimationFrame(function(){var el=document.getElementById(SEC[t]),top=parseFloat(getComputedStyle(T).top)||58,y=el.getBoundingClientRect().top+scrollY-top-T.offsetHeight-14;scrollTo({top:Math.max(0,y),behavior:'smooth'})});
   try{dispatchEvent(new Event('resize'))}catch(e){}dots()}
 B.forEach(function(b){b.addEventListener('click',function(){ver(b.getAttribute('data-t'),true)})});
 /* las pestañas de bautismos y noche aparecen cuando esas secciones tienen planes */
@@ -631,6 +634,11 @@ function dots(){[].slice.call(document.querySelectorAll('.dots')).forEach(functi
   [].slice.call(d.querySelectorAll('i')).forEach(function(x,i){x.className=i===k?'on':''})})}
 ['planes','bautismos','nochePlanes'].forEach(function(id){var c=document.getElementById(id);if(!c)return;var tk=0;c.addEventListener('scroll',function(){if(!tk)tk=requestAnimationFrame(function(){tk=0;dots()})},{passive:true});new MutationObserver(dots).observe(c,{childList:true})});
 addEventListener('resize',dots);
+if('IntersectionObserver' in window&&matchMedia('(max-width:900px)').matches&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){var c=e.target;if(!e.isIntersecting||c._nudge||c.querySelectorAll('.plan:not(.sk)').length<2)return;c._nudge=1;
+    [].slice.call(c.querySelectorAll('.plan')).forEach(function(p){p.classList.add('in')});
+    setTimeout(function(){if(c.scrollLeft>4)return;c.style.scrollSnapType='none';c.scrollTo({left:Math.min(90,c.clientWidth*.22),behavior:'smooth'});setTimeout(function(){c.scrollTo({left:0,behavior:'smooth'});setTimeout(function(){c.style.scrollSnapType=''},600)},520)},350)})},{threshold:.45});
+  ['planes','bautismos','nochePlanes'].forEach(function(id){var c=document.getElementById(id);if(c)io.observe(c)});}
 /* «Seguí bajando» dentro de «¿Despegue o Despegue Plus?»: si la persona se queda quieta antes de que aparezca «No es otro plan…», aparece el cartel; ni bien vuelve a bajar, se va */
 (function(){var pin=document.getElementById('pinSec'),stg=document.getElementById('upgrade');if(!pin||!stg)return;
   var c=document.createElement('div');c.className='sigue flota';c.setAttribute('aria-hidden','true');c.innerHTML='<span>Seguí bajando</span><span class="ch"><i></i><i></i></span>';document.body.appendChild(c);
