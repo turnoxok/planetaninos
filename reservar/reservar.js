@@ -42,6 +42,8 @@ async function iniciar() {
   const P = window.__pre;
   S.cfg = await (P ? P.cfg : fetch('config.json', { cache: 'no-store' }).then(r => r.json()));
   try { const pj = P && P.pub ? await P.pub : null; S.pub = pj && pj.ok ? (S.cfg.demo ? Object.assign(pj.data, S.cfg.demo) : pj.data) : await llamar('config'); if (window.TEMA && TEMA.nombre) S.pub.nombre = TEMA.nombre; } catch (e) { $('#app').replaceChildren(h('div', { style: 'text-align:center;padding:26vh 1.2rem' }, h('p', { class: 'empty' }, e.message), h('button', { class: 'btn', onclick: () => location.reload() }, 'Reintentar')), window.parent !== window ? h('button', { class: 'weeb-back', onclick: () => parent.postMessage('weeb-cerrar', location.origin) }, '← Volver al sitio') : S.cfg.volver ? h('a', { class: 'weeb-back', href: S.cfg.volver }, '← Volver al sitio') : ''); return; }
+  /* Planeta Niños: niños y adultos que incluye cada plan (config.json "incluye" {idPlan: [niños, adultos]}); si en el panel ya están cargados, mandan los del panel */
+  Object.entries(S.cfg.incluye || {}).forEach(([id, [n, ad]]) => { const p = (S.pub.planes || []).find(x => x.id === id); if (p && !(p.ninos > 0 || p.adultos > 0)) { p.ninos = n; p.adultos = ad; } });
   document.title = 'Reservar · ' + S.pub.nombre;
   const ref = refDe();
   if (ref) return estado(ref);
