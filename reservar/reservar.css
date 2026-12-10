@@ -163,3 +163,6 @@ html.fz-on,html.fz-on body{overflow:hidden}
   .fz-h{padding-top:1.2rem}
 }
 @media (prefers-reduced-motion:reduce){.fz,.fz-bg{transition:none}}
+
+/* Planeta Niños: sin la barra flotante de WhatsApp / Cómo llegar en reservas */
+.pn-bar{display:none!important}

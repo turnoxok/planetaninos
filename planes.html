@@ -300,6 +300,7 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   .cargando{grid-column:1/-1;text-align:center;opacity:.8;padding:40px 0}
   .cargando a{font-weight:800}
   [hidden]{display:none!important}
+  .pn-bar{display:none!important}   /* sin la barra flotante de WhatsApp / Cómo llegar en planes */
   /* Pestañas Cumples · Bautismos · Planeta de Noche: cada festejo en su lugar, sin un scroll eterno */
   .tabs{position:sticky;top:calc(58px + env(safe-area-inset-top,0px));z-index:60;display:flex;gap:6px;margin:6px auto 0;padding:5px;max-width:560px;border-radius:999px;background:rgba(var(--t-1e3a19-rgb,30,58,25),.78);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.14);box-shadow:0 12px 30px -14px rgba(0,0,0,.6)}
   .tabs button{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;height:44px;padding:0 8px;border:0;border-radius:999px;background:none;color:#fff;font:700 .86rem 'Montserrat',system-ui,sans-serif;white-space:nowrap;cursor:pointer;opacity:.78;transition:background .2s,color .2s,opacity .2s;-webkit-tap-highlight-color:transparent}
@@ -316,7 +317,7 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
   .dots i.on{width:22px;background:#fff}
   .dots small{margin-left:8px;font-size:.78rem;opacity:.8}
   /* cartel «Seguí bajando», como el del 3D */
-  .sigue.flota{position:fixed;left:0;right:0;width:max-content;bottom:calc(92px + env(safe-area-inset-bottom,0px));margin:0 auto;z-index:70;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
+  .sigue.flota{position:fixed;left:0;right:0;width:max-content;bottom:calc(22px + env(safe-area-inset-bottom,0px));margin:0 auto;z-index:70;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}
   .sigue.flota.on{opacity:1;visibility:visible;transition:opacity .25s}
   .sigue{display:flex;flex-direction:column;align-items:center;gap:.35rem;margin:30px auto 0;padding:.7rem 1.5rem .6rem;border-radius:999px;background:rgba(20,12,36,.58);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.24);box-shadow:0 8px 28px rgba(0,0,0,.28);color:#fff;font:700 .9rem 'Montserrat',system-ui,sans-serif;letter-spacing:.34em;text-indent:.34em;text-transform:uppercase;cursor:pointer;animation:sigF 1.9s ease-in-out infinite;-webkit-tap-highlight-color:transparent}
   .sigue .ch{display:flex;flex-direction:column;align-items:center;line-height:0}
@@ -337,7 +338,6 @@ window.__planes={clave:clave,cache:c,foto:T.listo.then(function(){return T.demo&
     /* los planes se ven enseguida (el de al lado asoma); la animación es un empujoncito de costado al llegar */
     .plans>.plan{opacity:1;transform:none;transition:box-shadow .3s}
     .incl{gap:6px}.incl span{padding:6px 11px 6px 8px;font-size:.76rem;gap:6px}
-    .pn-bar{display:none!important}
     .sigue.flota{bottom:calc(22px + env(safe-area-inset-bottom,0px))}
     .tabs{font-size:.8rem}.tabs button{font-size:.8rem;gap:4px;padding:0 6px}
   }
