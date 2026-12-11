@@ -7773,7 +7773,10 @@ function useParallax2D(ref) {
 function s2dGo(e, href) {
   if (!href || href.charAt(0) !== "#") return;
   e.preventDefault();
-  const el = href === "#3d" ? document.querySelector(".ws-3d") : document.getElementById(href.slice(1));
+  /* "#siguiente": baja a la página que sigue a la del botón */
+  let el;
+  if (href === "#siguiente") { const cur = e.currentTarget &amp;&amp; e.currentTarget.closest ? e.currentTarget.closest("section.s2d, .ws-3d") : null; let n = cur; while (n &amp;&amp; (n = n.nextElementSibling) &amp;&amp; !(n.matches &amp;&amp; n.matches("section.s2d, .ws-3d")) &amp;&amp; !(n.querySelector &amp;&amp; n.querySelector("section.s2d, .ws-3d"))); if (n &amp;&amp; !n.matches("section.s2d, .ws-3d")) n = n.querySelector("section.s2d, .ws-3d"); el = n || null; if (!el &amp;&amp; cur) { window.scrollBy({ top: cur.getBoundingClientRect().bottom, behavior: "smooth" }); return; } }
+  else el = href === "#3d" ? document.querySelector(".ws-3d") : document.getElementById(href.slice(1));
   if (!el) return;
   const y = el.getBoundingClientRect().top + window.scrollY;
   const l = window.__lenis;
