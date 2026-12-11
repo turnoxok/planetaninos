@@ -422,50 +422,7 @@ fetch('./app.js?v=1210b').then(function(r){var rd=r.body.getReader(),ch=[];
 <body>
 <div id="pre-ldr"></div>
 <div id="root"></div>
-<!-- Portada: se ve al instante (sin esperar el 3D). El 3D se baja atrás; al bajar o tocar «Recorré el salón en 3D» la portada sube y queda el 3D. -->
-<style>
-#portada{position:fixed;inset:0;z-index:2147482000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:28px 22px calc(28px + env(safe-area-inset-bottom));text-align:center;color:#fff;font-family:Montserrat,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(120% 80% at 50% 0%,#8a6ad6 0%,#5b3fa8 45%,#2f2166 100%) #3b2a7a;transition:transform .7s cubic-bezier(.6,0,.2,1),opacity .7s;overflow:hidden}
-#portada.sube{transform:translateY(-100%);opacity:.6;pointer-events:none}
-#portada img.pl{width:min(170px,42vw);height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
-#portada h1{margin:0;font-size:clamp(24px,5.5vw,42px);font-weight:800;line-height:1.1;text-shadow:0 2px 12px rgba(0,0,0,.35)}
-#portada p.st{margin:0;max-width:30rem;font-size:clamp(15px,3.6vw,18px);font-weight:500;opacity:.95;line-height:1.45}
-#portada .bt{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:4px}
-#portada .bt a{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:999px;font-weight:800;font-size:15px;text-decoration:none;color:#fff;background:rgba(255,255,255,.16);border:1.5px solid rgba(255,255,255,.55)}
-#portada .bt a.pri{background:#5dab4b;color:#fff;border-color:#5dab4b}
-#portada button.ver{all:unset;cursor:pointer;margin-top:10px;display:flex;flex-direction:column;align-items:center;gap:6px;font-weight:800;font-size:15px}
-#portada button.ver i{display:block;width:26px;height:26px;border-right:3px solid #fff;border-bottom:3px solid #fff;transform:rotate(45deg);animation:pt-b 1.4s ease-in-out infinite}
-#portada small{font-size:12.5px;font-weight:600;opacity:.85}
-@keyframes pt-b{50%{transform:translate(0,6px) rotate(45deg)}}
-@media (prefers-reduced-motion:reduce){#portada,#portada button.ver i{transition:none;animation:none}}
-</style>
-<section id="portada" aria-label="Portada">
-  <img class="pl" src="./assets/models/planetaninos-logo.png" alt="Planeta Niños" width="250" height="160">
-  <h1>Planeta Niños</h1>
-  <p class="st"><b>Salón de fiestas infantiles en Oro Verde.</b><br>Cumpleaños, bautismos y Planeta de Noche. Mirá los planes, elegí el día y reservá online en un minuto.</p>
-  <div class="bt">
-    <a class="pri" href="./reservar/">Reservá tu fecha</a>
-    <a href="./planes.html">Planes y precios</a>
-    <a href="https://wa.me/5493436225897" target="_blank" rel="noopener">WhatsApp</a>
-  </div>
-  <button type="button" class="ver" id="pt-ver"><span id="pt-txt">Recorré el salón en 3D</span><i aria-hidden="true"></i><small id="pt-est">Preparando el recorrido…</small></button>
-</section>
-<script>
-(function(){
-  var P=document.getElementById('portada');if(!P)return;var fuera=false,y0=null;
-  function listo(){if(window.__ldrSale)return true;var l=document.getElementById('pre-ldr');return (window.__wbStarted>0&&window.__wbPend===0)||(l&&!l.isConnected)}
-  function subir(){if(fuera)return;fuera=true;P.classList.add('sube');try{scrollTo(0,0)}catch(e){}setTimeout(function(){P.remove()},800);
-    removeEventListener('wheel',rueda,{capture:true});removeEventListener('touchmove',mueve,{capture:true});removeEventListener('keydown',tecla,true)}
-  function rueda(e){if(fuera)return;e.preventDefault();e.stopPropagation();if(e.deltaY>8)subir()}
-  function mueve(e){if(fuera)return;if(e.target.closest&&e.target.closest('#portada a'))return;e.preventDefault();e.stopPropagation();var t=e.touches[0];if(y0==null)y0=t.clientY;if(y0-t.clientY>40)subir()}
-  function tecla(e){if(!fuera&&/^(ArrowDown|PageDown| |Spacebar)$/.test(e.key)){e.preventDefault();subir()}}
-  addEventListener('wheel',rueda,{passive:false,capture:true});addEventListener('touchstart',function(e){y0=e.touches[0].clientY},{passive:true,capture:true});
-  addEventListener('touchmove',mueve,{passive:false,capture:true});addEventListener('keydown',tecla,true);
-  document.getElementById('pt-ver').onclick=subir;
-  var est=document.getElementById('pt-est');
-  var iv=setInterval(function(){if(fuera)return clearInterval(iv);if(listo()){est.textContent='¡Listo! Bajá para recorrerlo';clearInterval(iv);return}
-    var s=document.querySelector('#pre-ldr span'),n=s&&parseInt(s.textContent,10);if(n>0)est.textContent='Preparando el recorrido… '+n+'%'},400);
-})();
-</script>
+
 <!--@GEN:SEO_BODY_START-->
 <main id="seo-content" style="position:absolute;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0,0,0,0);clip-path:inset(50%);pointer-events:none">
 <h1>Planeta Niños — Salón de fiestas infantiles en Oro Verde</h1>
