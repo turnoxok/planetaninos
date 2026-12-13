@@ -414,7 +414,7 @@ function nuevaReserva(pre) {
     planSel.value = ok.some(p => p.id === prev) ? prev : '';
     ninoBox.hidden = !esCumplePlan(plan());
   };
-  const cargar = async () => { st.fecha = fi.value; slotsEl.replaceChildren(h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })); try { const ag = await api('admin.agenda', { mes: mesDe(fi.value) }); st.slots = (ag.dias[fi.value] || []).filter(s => s.estado === 'libre'); opciones(); pintar(); } catch (e) { slotsEl.replaceChildren(e.message); } };
+  const cargar = async () => { const yo = st.fecha = fi.value; slotsEl.replaceChildren(h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })); try { const ag = await api('admin.agenda', { mes: mesDe(yo) }); if (yo !== fi.value) return; st.slots = (ag.dias[yo] || []).filter(s => s.estado === 'libre'); opciones(); pintar(); } catch (e) { if (yo === fi.value) slotsEl.replaceChildren(e.message); } };
   planSel.addEventListener('change', () => { ninoBox.hidden = !esCumplePlan(plan()); pintar(); });
   const fresco = a => pcFresco(a + '|{}', a).catch(() => api(a));   // planes y horarios recién leídos (no los guardados en el celu, que pueden ser viejos)
   Promise.all([fresco('admin.planes'), fresco('admin.turnos')]).then(([l, tu]) => { if (tu && tu.length) TU = tu; st.planes = l.filter(p => p.activo); if (!st.planes.length) return pintar(); planBox.hidden = false; tot.placeholder = 'Lo define el plan'; opciones(); pintar(); }).catch(() => {});
