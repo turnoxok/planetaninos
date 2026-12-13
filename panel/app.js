@@ -355,8 +355,9 @@ function refrescar() { cargandoSilencioso = true; return Promise.resolve().then(
 let cargandoSilencioso = false;
 
 function editar(r) {
-  const f = h('form', { onsubmit: ev => { ev.preventDefault(); const x = datos(f); accion($('button.btn:not(.line)', f), async () => { const cambioPlan = x.planId && x.planId !== r.planId, datosEd = { id: r.id, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: x.nota }; if (cambioPlan) datosEd.planId = x.planId; if (!cambioPlan || String(x.total) !== String(r.total)) datosEd.total = x.total; if (!cambioPlan || String(x.sena) !== String(r.sena)) datosEd.sena = x.sena; await api('admin.actualizarReserva', datosEd); toast('Guardado', 'ok'); await refrescar(); detalle(r.id); }); } },
+  const f = h('form', { onsubmit: ev => { ev.preventDefault(); const x = datos(f); accion($('button.btn:not(.line)', f), async () => { const cambioPlan = x.planId && x.planId !== r.planId, datosEd = { id: r.id, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: x.nota }; if (x.ninoNombre != null) { datosEd.ninoNombre = x.ninoNombre; datosEd.ninoEdad = x.ninoEdad; } if (cambioPlan) datosEd.planId = x.planId; if (!cambioPlan || String(x.total) !== String(r.total)) datosEd.total = x.total; if (!cambioPlan || String(x.sena) !== String(r.sena)) datosEd.sena = x.sena; await api('admin.actualizarReserva', datosEd); toast('Guardado', 'ok'); await refrescar(); detalle(r.id); }); } },
     campo('Nombre', inp('nombre', { required: true, value: r.nombre })), h('div', { class: 'grid2' }, campo('Teléfono', inp('telefono', { value: r.telefono })), campo('Mail', inp('email', { type: 'email', value: r.email }))),
+    esCumplePlan({ nombre: r.plan || '' }) && (r.plan || r.ninoNombre) ? h('div', { class: 'grid2' }, campo('Cumpleañero/a', inp('ninoNombre', { value: r.ninoNombre || '', maxlength: 60 })), campo('Cumple (años)', inp('ninoEdad', { type: 'number', min: 0, max: 99, value: r.ninoEdad || '' }))) : '',
     (S.pub.planes || []).length ? campo('Plan (cambiarlo recalcula total y seña)', h('select', { name: 'planId' }, h('option', { value: '' }, r.plan ? r.plan + ' (actual)' : 'Sin plan'), (S.pub.planes || []).filter(pl => pl.id !== r.planId).map(pl => h('option', { value: pl.id }, pl.nombre + ' · ' + money(precioEn(pl, r.turnoId)))))) : '',
     h('div', { class: 'grid2' }, campo('Invitados', inp('personas', { type: 'number', value: r.personas })), campo('Total $', inp('total', { type: 'number', value: r.total }))), campo('Seña $', inp('sena', { type: 'number', value: r.sena })),
     campo('Nota', h('textarea', { name: 'nota', rows: 2 }, r.nota)), h('button', { class: 'btn block' }, 'Guardar cambios'),
@@ -369,24 +370,52 @@ function moverUI(r) {
   fi.addEventListener('change', cargar); return h('div', null, campo('Nueva fecha', fi), out);
 }
 
-/* ───── NUEVA RESERVA MANUAL ───── */
+/* ───── NUEVA RESERVA MANUAL ─────
+   Planeta Niños: orden fecha → plan → turno. Solo se ofrecen los planes que tienen un horario libre ese día, y al elegir un plan
+   solo se ven sus horarios (los que tienen precio cargado; un feriado vale si cae dentro del período del plan). Si es un cumple,
+   se piden el nombre y la edad del cumpleañero (quedan en la reserva y la invitación los usa). */
+const esCumplePlan = p => p && !/bautism|comuni|noche/i.test(p.nombre || '');
 function nuevaReserva(pre) {
   const st = { fecha: pre.fecha || hoy(), turnoId: pre.turnoId || '', slots: [], planes: [] };
   const planSel = h('select', { name: 'planId' }), planBox = h('span', { class: 'field', hidden: true }, h('span', { style: 'display:block;font-size:.82rem;color:var(--mute);font-weight:600;margin-bottom:.25rem' }, 'Plan'), planSel);
   const slotsEl = h('div', { class: 'slotbtns' }), fi = inp('fecha', { type: 'date', required: true, value: st.fecha }), tot = inp('total', { type: 'number', placeholder: 'Precio del turno' }), sen = inp('sena', { type: 'number', placeholder: 'Seña' });
-  const f = h('form', { onsubmit: ev => { ev.preventDefault(); if (!st.turnoId) { toast('Elegí un turno', 'err'); return; } if (st.planes.length && !planSel.value) { toast('Elegí un plan', 'err'); return; } const x = datos(f); accion($('button.btn.block', f), async () => {
-    const r = await api('admin.crearReserva', { fecha: x.fecha, turnoId: st.turnoId, planId: st.planes.length ? x.planId : undefined, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: x.nota, total: x.total, sena: x.sena, pago: Number(x.pagoMonto) ? { monto: x.pagoMonto, metodo: x.pagoMetodo } : undefined });
+  const ninoBox = h('div', { class: 'grid2', hidden: true }, campo('Cumpleañero/a', inp('ninoNombre', { placeholder: 'Nombre del chico/a', maxlength: 60 })), campo('Cumple (años)', inp('ninoEdad', { type: 'number', min: 1, max: 99, placeholder: 'Ej. 6' })));
+  const plan = () => st.planes.find(x => x.id === planSel.value) || null;
+  const T = id => (S.turnos || []).find(t => t.id === id) || {};
+  const vale = (p, s) => {   // ¿este plan se puede en este horario libre?
+    if (!p || !p.precios || !Object.keys(p.precios).length || p.precios[s.turnoId] != null && p.precios[s.turnoId] !== '') return true;
+    const t = T(s.turnoId); if (!/feriado/i.test(t.etiqueta || '')) return false;
+    return Object.keys(p.precios).some(id => { const u = T(id); return u.id && !/feriado/i.test(u.etiqueta || '') && (!u.desde || u.desde <= st.fecha) && (!u.hasta || u.hasta >= st.fecha); });
+  };
+  const precioDe = (p, s) => { if (!p) return s.precio; const v = p.precios && p.precios[s.turnoId]; if (v != null && v !== '') return Number(v); const m = Object.values(p.precios || {}).map(Number).filter(n => n > 0); return m.length && /feriado/i.test(T(s.turnoId).etiqueta || '') ? Math.max(...m) : p.precio; };
+  const calcSena = (p, pr) => p.senaTipo === 'pct' ? Math.round(pr * p.senaValor / 100) : p.senaTipo === 'monto' ? Math.min(pr, p.senaValor) : 0;
+  const ponerPrecio = () => { const p = plan(), s = st.slots.find(x => x.turnoId === st.turnoId); if (!s) return; if (p) { const pr = precioDe(p, s); tot.value = pr; sen.value = calcSena(p, pr); } else { tot.value = s.precio; sen.value = s.sena; } };
+  const f = h('form', { onsubmit: ev => { ev.preventDefault(); if (st.planes.length && !planSel.value) { toast('Elegí un plan', 'err'); return; } if (!st.turnoId) { toast('Elegí un horario', 'err'); return; } const x = datos(f); accion($('button.btn.block', f), async () => {
+    const cum = esCumplePlan(plan());
+    const r = await api('admin.crearReserva', { fecha: x.fecha, turnoId: st.turnoId, planId: st.planes.length ? x.planId : undefined, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: x.nota, total: x.total, sena: x.sena, ninoNombre: cum ? x.ninoNombre : undefined, ninoEdad: cum ? x.ninoEdad : undefined, pago: Number(x.pagoMonto) ? { monto: x.pagoMonto, metodo: x.pagoMetodo } : undefined });
     toast('Reserva guardada', 'ok'); S.mes = mesDe(x.fecha); cerrar(); render(); detalle(r.reserva.id); }); } },
-    campo('Fecha', fi), h('span', { class: 'field' }, h('span', { style: 'display:block;font-size:.82rem;color:var(--mute);font-weight:600' }, 'Turno'), slotsEl), planBox,
-    campo('Nombre', inp('nombre', { required: true, placeholder: 'Quién reserva' })), h('div', { class: 'grid2' }, campo('Teléfono', inp('telefono', { type: 'tel' })), campo('Mail (opcional)', inp('email', { type: 'email' }))),
+    campo('Fecha', fi), planBox, h('span', { class: 'field' }, h('span', { style: 'display:block;font-size:.82rem;color:var(--mute);font-weight:600' }, 'Horario'), slotsEl), ninoBox,
+    campo('Nombre', inp('nombre', { required: true, placeholder: 'Quién reserva (mamá, papá…)' })), h('div', { class: 'grid2' }, campo('Teléfono', inp('telefono', { type: 'tel' })), campo('Mail (opcional)', inp('email', { type: 'email' }))),
     h('div', { class: 'grid2' }, campo('Invitados', inp('personas', { type: 'number' })), campo('Total $', tot)), campo('Seña $', sen), campo('Nota', h('textarea', { name: 'nota', rows: 2 })),
     h('h3', { class: 'sec' }, '¿Ya pagó algo?'), h('div', { class: 'grid2' }, campo('Monto recibido', inp('pagoMonto', { type: 'number', placeholder: '0' })), campo('Medio', h('select', { name: 'pagoMetodo' }, h('option', { value: 'efectivo' }, 'Efectivo'), h('option', { value: 'transferencia' }, 'Transferencia'), h('option', { value: 'otro' }, 'Otro')))),
     h('button', { class: 'btn block' }, 'Guardar reserva'));
-  const pintar = () => slotsEl.replaceChildren(...(st.slots.length ? st.slots.map(s => h('button', { type: 'button', class: st.turnoId === s.turnoId ? 'on' : '', onclick: () => { st.turnoId = s.turnoId; if (!st.planes.length) { tot.value = s.precio; sen.value = s.sena; } else { const p = st.planes.find(x => x.id === planSel.value); if (p) { tot.value = precioEn(p, st.turnoId); sen.value = calcSena(p); } for (const o of planSel.options) { const p2 = st.planes.find(x => x.id === o.value); if (p2) o.textContent = p2.nombre + ' · ' + money(precioEn(p2, st.turnoId)); } } pintar(); } }, `${s.inicio} a ${s.fin}` + (S.salones.length > 1 ? ' · ' + salonDe(s.salonId) : ''))) : [h('span', { class: 'muted small' }, 'No hay turnos libres ese día. Probá con otra fecha o desbloqueá el turno.')]));
-  const cargar = async () => { slotsEl.replaceChildren(h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })); try { const ag = await api('admin.agenda', { mes: mesDe(fi.value) }); st.slots = (ag.dias[fi.value] || []).filter(s => s.estado === 'libre'); if (!st.slots.some(s => s.turnoId === st.turnoId)) st.turnoId = ''; else if (!st.planes.length) { const s = st.slots.find(s => s.turnoId === st.turnoId); tot.value = s.precio; sen.value = s.sena; } pintar(); } catch (e) { slotsEl.replaceChildren(e.message); } };
-  const calcSena = (p, pr) => { pr = pr ?? precioEn(p, st.turnoId); return p.senaTipo === 'pct' ? Math.round(pr * p.senaValor / 100) : p.senaTipo === 'monto' ? Math.min(pr, p.senaValor) : 0; };
-  planSel.addEventListener('change', () => { const p = st.planes.find(x => x.id === planSel.value); if (p) { tot.value = precioEn(p, st.turnoId); sen.value = calcSena(p); } });
-  api('admin.planes').then(l => { st.planes = l.filter(p => p.activo); if (!st.planes.length) return; planSel.replaceChildren(h('option', { value: '' }, 'Elegí un plan…'), ...st.planes.map(p => h('option', { value: p.id }, p.nombre))); planBox.hidden = false; tot.placeholder = 'Lo define el plan'; }).catch(() => {});
+  const pintar = () => {
+    const p = plan(), libres = st.slots.filter(s => vale(p, s));
+    if (st.planes.length && !p) { slotsEl.replaceChildren(h('span', { class: 'muted small' }, 'Elegí primero el plan.')); return; }
+    if (!libres.some(s => s.turnoId === st.turnoId)) st.turnoId = libres.length === 1 ? libres[0].turnoId : '';
+    if (st.turnoId) ponerPrecio();
+    slotsEl.replaceChildren(...(libres.length ? libres.map(s => h('button', { type: 'button', class: st.turnoId === s.turnoId ? 'on' : '', onclick: () => { st.turnoId = s.turnoId; ponerPrecio(); pintar(); } }, `${s.inicio} a ${s.fin}` + (p ? ' · ' + money(precioDe(p, s)) : '') + (S.salones.length > 1 ? ' · ' + salonDe(s.salonId) : ''))) : [h('span', { class: 'muted small' }, p ? 'Ese plan no tiene horarios libres ese día.' : 'No hay horarios libres ese día.')]));
+  };
+  const opciones = () => {   // planes que tienen algún horario libre ese día
+    if (!st.planes.length) return;
+    const ok = st.planes.filter(p => st.slots.some(s => vale(p, s))), prev = planSel.value;
+    planSel.replaceChildren(h('option', { value: '' }, ok.length ? 'Elegí un plan…' : 'Ningún plan tiene horario libre ese día'), ...ok.map(p => h('option', { value: p.id }, p.nombre)));
+    planSel.value = ok.some(p => p.id === prev) ? prev : '';
+    ninoBox.hidden = !esCumplePlan(plan());
+  };
+  const cargar = async () => { st.fecha = fi.value; slotsEl.replaceChildren(h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })); try { const ag = await api('admin.agenda', { mes: mesDe(fi.value) }); st.slots = (ag.dias[fi.value] || []).filter(s => s.estado === 'libre'); opciones(); pintar(); } catch (e) { slotsEl.replaceChildren(e.message); } };
+  planSel.addEventListener('change', () => { ninoBox.hidden = !esCumplePlan(plan()); pintar(); });
+  Promise.all([api('admin.planes'), S.turnos && S.turnos.length ? null : cargarBase()]).then(([l]) => { st.planes = l.filter(p => p.activo); if (!st.planes.length) return pintar(); planBox.hidden = false; tot.placeholder = 'Lo define el plan'; opciones(); pintar(); }).catch(() => {});
   fi.addEventListener('change', cargar); cargar(); sheet('Nueva reserva', f);
 }
 
