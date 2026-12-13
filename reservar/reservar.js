@@ -320,7 +320,7 @@ function diasDePlan(p) {
   return { horas: mins ? (mins % 60 ? (mins / 60).toLocaleString('es-AR') : mins / 60) + ' horas' : '', grupos: m, feriado: fp, sena: (act[0] || ts[0]) ? valePlan(p, (act[0] || ts[0]).id).sena : 0 };
 }
 const partes = p => { const it = String(p.descripcion || '').split(' · ').map(x => x.trim()).filter(Boolean); return { tag: (it.find(x => x.charAt(0) === '*') || '').slice(1).trim(), inc: it.filter(x => x.charAt(0) !== '*') }; };
-const nomCorto = p => String(p.nombre).replace(/^Planeta de Noche\s*·\s*/i, '');
+const nomCorto = p => String(p.nombre).replace(/^(planeta de noche|bautismos?|comuni[oó]n(es)?)(\s*[|y\/]\s*(bautismos?|comuni[oó]n(es)?))?\s*[·\-–:]\s*/i, '');   /* igual que en planes.html */
 function planElegido(p) {
   p = p || (S.pre && S.pre.plan); if (!p) return '';
   return h('div', { class: 'precombo' }, h('span', { class: 'muted small', style: 'font-weight:600' }, 'Tu plan'), h('b', null, nomCorto(p)), h('button', { type: 'button', class: 'link', onclick: () => { soltarPre(); festejos(); } }, 'Cambiar de plan'));
