@@ -17,7 +17,6 @@ Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
 - Panel: abre al instante con lo último visto, se instala como app con logo y nombre de Planeta Niños, inicio con botonera, «Cumples que vuelven» (envío automático **apagado**) y botón **«Enviar contrato»** (WhatsApp con el texto; el Word lo adjunta Ronaldo).
 - Invitación nueva (la del molde) con el letrero de Planeta Niños, el marciano y los colores de su ficha. Video habilitado.
 - Vista previa al compartir con dirección e imagen propias.
-- `README.md` es viejo: no confiar en él; manda esta hoja.
 
 ## Cómo se trabaja acá
 - Este repo es **solo de este cliente**. Se trabaja solo lo que el cliente (o Ronaldo para él) pidió. Nada de pruebas ni ideas nuevas acá: eso va al chat máster y al repo `turnoxok/pruebas`. Para ver cómo están hechas las mejoras, mirar (solo lectura) `turnoxok/demo` (el molde) y `turnoxok/atipicoeventos`. Nunca modificarlos.
@@ -75,6 +74,7 @@ Actualizado el 13/12/2026.
 - 13/12: **pantalla de entrada liviana** en el motor de `editor.html` (solo si el loader del editor está apagado): fondo verde + marciano saltando (`#pn-ent`, ~7 KB, todo en la página), aparece al instante y se va sola cuando React ya dibujó la primera página y sus imágenes visibles cargaron (máx. 1,5 s más; tope 12 s). No se tocó el orden de carga (Ronaldo no quiere). Llega a la web cuando Ronaldo publica desde el editor (Ctrl+F5 antes).
 - 13/12: reservar del cumple: la fecha del cumple (paso 1) con calendario propio (`calCumple`, tarjeta blanca, desde hoy hasta 12 meses) en vez del del navegador.
 - 13/12: «Volver al sitio» en reservar necesitaba dos toques después de «Elegir este» (quedaba la entrada de la ventana en el historial). Ahora «Elegir este» sigue al instante y saca esa entrada con `history.back()` ignorando ese `popstate` (`S.saltarPop`). Probado dentro de la web: cierra al primer toque.
+- 13/12: **repo limpio** (pedido de Ronaldo): se borraron 85 archivos sin uso (~7 MB): SVG y GLB sueltos que el 3D ya no usa (están embebidos en el proyecto), video y foto vieja de la invitación, carpetas `demo/` y `herramientas/` (el armado usa las del molde; la web nunca entra en modo demo), imágenes de ejemplo de demo y README viejo. Se dejaron a propósito: las 7 animaciones de `assets/anim` (opciones del editor), `bk-full*` (lo rehace el armado y `?q=2`), `og-demo.jpg` (el editor la usa de reserva) y `estado-web.js`. Ramas de prueba borradas; de los respaldos `antes-*` quedan los últimos 5.
 - Pendiente del dueño: invitación (horario de fin con turnos, acuático, logo completo, más color, versión bautismo/comunión); 3D: «Promo Diciembre» y «hasta el 31/12» → después.
 - Pendiente (fábrica, si se quiere): permitir invitados extra sin costo (hoy el panel solo tiene «precio por extra» o «no se ofrecen»).
 - Pendiente (fábrica, pedirlo al chat de demo): activar las copias automáticas para `planetaninos` (así `tema-datos.json` y `planes-datos.json` se actualizan solos cada hora).
