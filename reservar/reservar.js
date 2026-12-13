@@ -94,7 +94,10 @@ function valePlan(p, turnoId) {
    Un horario solo ofrece los planes de su tipo y se pinta con el color del tipo, con una referencia arriba. Sin "tipos" no cambia nada. */
 const tipoDe = txt => { const T = S.cfg.tipos || [], m = T.find(x => x.patron && new RegExp(x.patron, 'i').test(String(txt || ''))), d = T.find(x => !x.patron); return m ? m.clave : (d ? d.clave : ''); };
 /* config.json "soloSusHorarios": true (apagado si no está) → un combo con precio cargado para algunos horarios se ofrece solo en esos */
-const enSusHorarios = (p, s) => !S.cfg.soloSusHorarios || !p.precios || !Object.keys(p.precios).length || !s || p.precios[s.turnoId] != null;
+const enSusHorarios = (p, s) => { if (!S.cfg.soloSusHorarios || !p.precios || !Object.keys(p.precios).length || !s || p.precios[s.turnoId] != null) return true;
+  /* Planeta Niños: un feriado vale para el plan si ese día cae dentro de un horario común con precio de ese plan (ej. la Promo Verano, hasta febrero) */
+  const T = S.pub.turnos || [], t = T.find(x => x.id === s.turnoId), f = t && (t.desde || s.fecha || ''); if (!t || !/feriado/i.test(t.etiqueta || '') || !f) return false;
+  return Object.keys(p.precios).some(id => { const u = T.find(x => x.id === id); return u && !/feriado/i.test(u.etiqueta || '') && (!u.desde || u.desde <= f) && (!u.hasta || u.hasta >= f); }); };
 const planesDeSlot = s => { const base = planesDe(s && s.salonId).filter(p => enSusHorarios(p, s)); return (S.cfg.tipos || []).length ? base.filter(p => { const t = tipoDe(p.nombre); return t === tipoDe(s && s.etiqueta) || !!((S.cfg.tipos || []).find(x => x.clave === t) || {}).todos; }) : base; };
 /* Combo elegido en la página de planes (?plan=…&turno=…): el calendario marca solo los días y horarios de ese combo y el combo ya viene elegido. */
 const slotVale = s => !S.pre || ((!S.pre.turno || s.turnoId === S.pre.turno) && planesDeSlot(s).some(p => p.id === S.pre.plan.id));
@@ -340,7 +343,7 @@ function abrirPlanes(f, abridor) {
   cerrarPlanes(true);
   const cerrar = () => cerrarPlanes(false), tit = 'fz-t-' + f.clave;
   const plan = p => { const pt = partes(p), d = diasDePlan(p);
-    const dato = x => /\b(horas?|personas|asistentes|invitados|mozos?)\b/i.test(x), datos = pt.inc.filter(dato), inc = pt.inc.filter(x => !dato(x));
+    const dato = x => /^(hasta\s+)?\d+\s*(horas?|personas|asistentes|invitados|mozos?)\b/i.test(x), datos = pt.inc.filter(dato), inc = pt.inc.filter(x => !dato(x));
     if (d.horas && !datos.some(x => /horas?\b/i.test(x))) datos.unshift(d.horas);
     return h('article', { class: 'fzp' }, h('h3', null, nomCorto(p)), pt.tag ? h('p', { class: 'fzp-tag' }, pt.tag) : '',
       datos.length ? h('div', { class: 'fzp-datos' }, datos.map(x => h('span', null, x))) : '',

@@ -62,7 +62,7 @@
     "cena",
     "finger"
    ],
-   "intro": "Un espacio exclusivo para compartir, celebrar y disfrutar de tus noches especiales."
+   "intro": "Un espacio exclusivo para compartir, celebrar y disfrutar de tus noches especiales. De 22 a 02 hs; podés ingresar a las 21 si lo consultás antes."
   }
  ],
  "incluye": {
@@ -94,5 +94,6 @@
    0,
    70
   ]
- }
+ },
+ "soloSusHorarios": true
 }

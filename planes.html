@@ -523,7 +523,9 @@ function armar(c){
   var horas=function(ts){var o=[],m={};ts.forEach(function(t){var k=per(t);if(m[k]==null){m[k]=o.length;o.push({k:k,h:[]})}var x=f2(t.inicio)+' a '+f2(t.fin);if(o[m[k]].h.indexOf(x)<0)o[m[k]].h.push(x)});
     return o.map(function(g){return '<div class="hrs">'+(g.k&&o.length>1?'<b>'+esc(g.k)+':</b> ':'')+esc(g.h.join(' · '))+' hs</div>'}).join('')};
   /* días, horarios y precio de un plan: los horarios con precio cargado para ese plan (o los de su tipo); mismo precio y horario en distintos días = una línea */
-  var gruposDe=function(p){var ks=Object.keys(p.precios||{}),ts=ks.length?todos.filter(function(t){return ks.indexOf(t.id)>=0}):todos.filter(function(t){return tipo(t.etiqueta)===tipo(p.nombre)});
+  var gruposDe=function(p){var ks=Object.keys(p.precios||{}),tt=todos.filter(function(t){return tipo(t.etiqueta)===tipo(p.nombre)}),
+      cubre=function(f){return ks.some(function(id){var u=todos.filter(function(x){return x.id===id})[0];return u&&!fer(u)&&(!u.desde||u.desde<=f)&&(!u.hasta||u.hasta>=f)})},
+      ts=ks.length?tt.filter(function(t){return ks.indexOf(t.id)>=0||(fer(t)&&cubre(t.desde||''))}):tt;
     var com=ts.filter(function(t){return !fer(t)}),fs=ts.filter(fer),g=[],ix={};
     com.forEach(function(t){var k=t.dias+'|'+pr(p,t);if(ix[k]==null){ix[k]=g.length;g.push({dias:String(t.dias),precio:pr(p,t),turnos:[]})}g[ix[k]].turnos.push(t)});
     var m=[];g.forEach(function(x){var hx=horas(x.turnos),y=m.filter(function(z){return z.precio===x.precio&&horas(z.turnos)===hx})[0];
@@ -535,7 +537,7 @@ function armar(c){
     return {g:m,fer:fp,ts:com.length?com:ts}};
   var durTxt=function(t){if(!t)return '';var a=function(v){return +String(v).slice(0,2)*60+ +String(v).slice(3,5)},x=a(t.fin)-a(t.inicio);if(x<=0)x+=1440;return (x%60?(x/60).toLocaleString('es-AR'):x/60)+' horas'};
   /* el texto del plan en el panel: «*frase destacada · dato · dato · …». Horas, personas, asistentes y mozos van arriba como datos clave. */
-  var DATO=/\b(horas?|personas|asistentes|invitados|mozos?)\b/i;
+  var DATO=/^(hasta\s+)?\d+\s*(horas?|personas|asistentes|invitados|mozos?)\b/i;
   var partes=function(p){var its=String(p.descripcion||'').split(' · ').map(function(x){return x.trim()}).filter(Boolean),tag=(its.filter(function(x){return x.charAt(0)==='*'})[0]||'').slice(1).trim();its=its.filter(function(x){return x.charAt(0)!=='*'});
     return {tag:tag,datos:its.filter(function(x){return DATO.test(x)}),resto:its.filter(function(x){return !DATO.test(x)})}};
   var pagos=function(){var l=String(c.pgPromoTexto||'').split(/\n+|\s+·\s+/).map(function(x){return x.trim()}).filter(Boolean);
