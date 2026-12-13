@@ -213,6 +213,7 @@ function asisInvitados() {
 }
 
 async function asisDias() {
+  if (S.pre && S.pre.turno) S.pre.turno = '';   /* al volver del resumen el horario elegido no tiene que ocultar los demás días ni horarios */
   asPagina(3, h('p', { class: 'empty' }, h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: '' })));
   const hoy = isoDe(new Date());
   if (!A.ini) A.ini = A.cumple && A.cumple > hoy ? A.cumple : hoy;
@@ -238,6 +239,7 @@ async function asisDias() {
 }
 
 function asisHorarios() {
+  if (S.pre && S.pre.turno) S.pre.turno = '';   /* al volver del resumen el horario elegido no tiene que ocultar los demás días ni horarios */
   const sl = ((S.disp.dias[A.fecha]) || []).filter(slotVale), lib = sl.filter(s => s.estado === 'libre'), ps = lib.map(desde), min = ps.length ? Math.min(...ps) : null;
   asPagina(4, atrasBtn('Cambiar el día', asisDias), h('h2', { class: 'asT' }, 'Elegí el horario'), h('p', { class: 'muted small' }, flarga(A.fecha)),
     h('div', { class: 'slots' }, sl.map(s => { const libre = s.estado === 'libre', p = libre ? desde(s) : null, barato = p != null && p === min && ps.some(v => v > min);
