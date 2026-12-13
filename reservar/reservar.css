@@ -173,3 +173,28 @@ html.fz-on,html.fz-on body{overflow:hidden}
 .pagos b{display:block;font-size:.85rem;margin-bottom:.35rem}
 .pagos ul{margin:0;padding-left:1.1rem;display:grid;gap:.35rem;font-size:.88rem;line-height:1.4}
 .resumen .pagos{margin-top:.7rem}
+/* Planeta Niños: «Elegí el día» del cumple con el mismo estilo que las tarjetas de planes (tarjeta clara, fecha en bloque de color, horarios en pastillas) */
+.asis .dias{gap:.7rem}
+.asis .dia{position:relative;gap:14px;padding:.7rem .95rem .7rem .7rem;border:0;border-radius:20px;background:#fff;color:#1e3a19;box-shadow:0 10px 24px -14px rgba(0,0,0,.55);transition:transform .15s,box-shadow .15s}
+.asis .dia:hover{transform:translateY(-2px);box-shadow:0 16px 30px -16px rgba(0,0,0,.6)}
+.asis .dia .dd{min-width:64px;padding:.5rem .3rem;border-radius:14px;background:var(--brand);color:var(--brand-ink)}
+.asis .dia .dd small{color:inherit;opacity:.8;font-weight:700;font-size:.62rem}
+.asis .dia .dd b{font-size:1.7rem;font-weight:800}
+.asis .dia .tur i{border:0;background:#eef5e3;color:#2f5a22;font-weight:700;padding:3px 10px}
+.asis .dia .tur i.ok:before{content:'✓ ';color:#4f9a2f}
+.asis .dia .tur i.x{background:#f1f1f1;color:#9a9a9a}
+.asis .dia .dp small{color:#5b6b55}
+.asis .dia .dp b{font-size:1.25rem;font-weight:800;color:#1e3a19}
+.asis .dia .cum{display:inline-flex;align-self:flex-start;gap:4px;padding:2px 10px;border-radius:999px;background:#fff1e4;color:#c85a0c;font-weight:800}
+.asis .dia:has(.cum){box-shadow:0 0 0 3px #f39a4a,0 12px 28px -14px rgba(0,0,0,.6)}
+.asis .dia.barato{background:#fff;border:0;box-shadow:0 0 0 3px var(--ok),0 10px 24px -14px rgba(0,0,0,.55)}
+.asis .dia .tg{background:var(--ok);color:#0f3b2a}
+.asis .dia.no{padding:.45rem .9rem .45rem .7rem;background:transparent;color:var(--ink);box-shadow:none;border:1.5px dashed var(--line2,rgba(255,255,255,.25));opacity:.55}
+.asis .dia.no:hover{transform:none}
+.asis .dia.no .dd{background:rgba(255,255,255,.12);color:var(--ink);padding:.3rem}
+.asis .dia.no .dd b{font-size:1.2rem}
+.asis .dia.no .tur i,.asis .dia.no .dp small{background:none;color:var(--mute)}
+/* personas de más en el cumple: aviso chico abajo */
+.mas-pers{margin:.6rem 0 0;font-size:.8rem;line-height:1.45;color:var(--mute)}
+.mas-pers b{color:var(--ink)}
+.mas-pers ul{margin:.25rem 0 0;padding-left:1.1rem}
