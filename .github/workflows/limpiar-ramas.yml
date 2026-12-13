@@ -1,0 +1,16 @@
+# Una sola vez (13/12, pedido por Ronaldo): borra las ramas de prueba viejas y los respaldos antes-* viejos (quedan los últimos 5). Después se saca este archivo.
+name: Limpiar ramas y respaldos viejos
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/limpiar-ramas.yml]
+permissions:
+  contents: write
+jobs:
+  limpiar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for b in prueba-extras prueba-planes prueba-planes2 prueba-planes3 prueba-reservas reorganizar; do git push origin --delete "refs/heads/$b" || true; done
+          for t in antes-20261124-215007 antes-20261125-062432 antes-20261125-063706 antes-20261125-073436 antes-20261125-073753 antes-20261125-110133 antes-20261125-114018 antes-20261125-114731 antes-20261125-114917 antes-20261125-115718 antes-20261125-120457 antes-20261125-121811 antes-20261125-123232 antes-20261125-125030 antes-20261125-130728 antes-20261125-131051 antes-20261125-142733 antes-20261203-121836 antes-20261203-122103 antes-20261203-123213 antes-20261203-123326 antes-20261203-142950 antes-20261203-183020 antes-20261203-195409 antes-20261203-201040 antes-20261203-202453 antes-20261203-203522 antes-20261203-211155 antes-20261203-212322 antes-20261203-214810 antes-20261203-215923 antes-20261203-224029 antes-20261203-233057 antes-20261203-233852 antes-20261210-093933 antes-20261210-102546 antes-20261210-110605 antes-20261210-113248 antes-20261210-115524 antes-20261210-120916 antes-20261210-121600 antes-20261210-122517 antes-20261210-124648 antes-20261210-125808 antes-20261210-152158 antes-20261210-211515 antes-20261210-214228 antes-20261210-221637 antes-20261210-223056 antes-20261210-225016 antes-20261210-225210 antes-20261210-230934 antes-20261210-232616 antes-20261210-234034 antes-20261210-234138 antes-20261210-234413 antes-20261210-235813 antes-20261211-001153 antes-20261211-001858 ; do git push origin --delete "refs/tags/$t" || true; done
