@@ -468,7 +468,7 @@ var money=function(n){return '$'+Math.round(n).toLocaleString('es-AR')};
 var DN={1:'lunes',2:'martes',3:'miércoles',4:'jueves',5:'viernes',6:'sábado',0:'domingo'}, ORD=[1,2,3,4,5,6,0];
 function dias(d){var s=String(d).split(',').map(function(x){return x.trim()}).filter(function(x){return x!==''}).map(Number),on=ORD.filter(function(x){return s.indexOf(x)>=0});
   var runs=[],cur=[];ORD.forEach(function(x){if(on.indexOf(x)>=0)cur.push(x);else if(cur.length){runs.push(cur);cur=[]}});if(cur.length)runs.push(cur);
-  var t=runs.map(function(r){return r.length>=3?DN[r[0]]+' a '+DN[r[r.length-1]]:r.map(function(x){return DN[x]}).join(' y ')});
+  var t=runs.map(function(r){return r.length>=3?DN[r[0]]+' a '+DN[r[r.length-1]]:r.map(function(x){return /s$/.test(DN[x])?DN[x]:DN[x]+'s'}).join(' y ')});
   var o=t.join(' y ');return o.charAt(0).toUpperCase()+o.slice(1)}
 var hh=function(h){return String(h).replace(/^0(?=[1-9]:)/,'')};
 var txt=function(id,v){var e=$(id);if(e&&v!=null&&v!=='')e.textContent=v};
