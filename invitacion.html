@@ -56,14 +56,14 @@
   @keyframes hsp{50%{border-color:rgba(var(--t-b1c74d-rgb,177,199,77),1);background:rgba(var(--t-b1c74d-rgb,177,199,77),.14)}}
   .hs input{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;outline:0;font-family:'Baloo 2',system-ui,sans-serif;font-weight:800;text-align:center;color:transparent;caret-color:#fff;cursor:pointer}
   .hs input[type=file],.hs input[type=date],.hs input[type=time]{opacity:0;font-size:16px}
-  .hs-foto{left:22.87%;top:24.84%;width:54.26%;height:30.52%;border-radius:50%}
-  .hs-nombre{left:18.5%;top:55.2%;width:63%;height:8.3%}
-  .hs-nombre input{font-size:calc(var(--u)*150);line-height:1;text-transform:uppercase}
-  .hs-edad{left:33%;top:63.6%;width:34%;height:5.2%;border-radius:999px}
-  .hs-edad input{font-size:calc(var(--u)*86);line-height:1;-moz-appearance:textfield}
+  .hs-foto{left:29.07%;top:30.26%;width:41.67%;height:23.44%;border-radius:50%}
+  .hs-nombre{left:25.9%;top:54.6%;width:48.1%;height:5.8%}
+  .hs-nombre input{font-size:calc(var(--u)*100);line-height:1;text-transform:uppercase}
+  .hs-edad{left:37.9%;top:62.4%;width:24.1%;height:4.4%;border-radius:999px}
+  .hs-edad input{font-size:calc(var(--u)*60);line-height:1;-moz-appearance:textfield}
   .hs-edad input::-webkit-outer-spin-button,.hs-edad input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
-  .hs-fecha{left:4.6%;top:73.4%;width:32%;height:12.2%;border-radius:24px}
-  .hs-hora{left:38.6%;top:73.4%;width:23.6%;height:12.2%;border-radius:24px}
+  .hs-fecha{left:22.2%;top:69.3%;width:18.6%;height:11.8%;border-radius:18px}
+  .hs-hora{left:41.2%;top:69.3%;width:17.6%;height:11.8%;border-radius:18px}
   .fhint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:rgba(var(--t-223d1e-rgb,34,61,30),.82);color:#fff;font-weight:700;font-size:calc(var(--u)*38);padding:calc(var(--u)*16) calc(var(--u)*30);border-radius:999px;white-space:nowrap;font-family:'Montserrat',sans-serif}
   .fhint.off{display:none}
   .mobhint{display:none}
@@ -604,16 +604,17 @@
 
   // Dibuja un cuadro de la invitación. c: contexto, k: escala (ancho / 1080), t: segundos
   function draw(c, k, tAbs) {
+    /* Planeta Niños (13/12): el fondo ya trae todo lo fijo (cartel, «¡ESTÁS INVITADO!», aro de la foto, placa del nombre,
+       pastilla de la edad, tarjeta con íconos y «¡No faltes!"). Acá solo se escribe lo que cambia, en su lugar. */
     var t = tAbs >= 90 ? tAbs : tAbs - TOUR;
     var S = state();
     c.save(); c.scale(k, k);
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
-    var CX = 540;
-    if (!window.__NOBG) drawBG(c, tAbs);
+    drawBG(c, tAbs);
     if (t < 0) { c.restore(); return; }
 
-    // confites que caen despacio (colores de la marca)
-    var R = rng(11), cols = [RO, MA, TE, NA];
+    // confites que caen despacio
+    var R = rng(11), cols = ['#ff3e9a', '#ffc928', '#2fa8ff', '#6cc61f'];
     for (var i = 0, NC = FAST ? 8 : 12; i < NC; i++) {
       var x0 = R() * W, sp = 40 + R() * 70, ph0 = R() * H, sz = 14 + R() * 10, col = cols[i % 4], rot0 = R() * 6, sw = 20 + R() * 40;
       var y = ((ph0 + t * sp) % (H + 60)) - 30, x = x0 + Math.sin(t * 1.2 + i) * sw;
@@ -622,91 +623,47 @@
     }
     c.globalAlpha = 1;
 
-    // logo del salón (sin silueta)
-    var a1 = outCubic(prog(t, 0, .7));
-    c.save(); c.globalAlpha = a1; c.translate(0, (1 - a1) * -40);
-    if (LOGO.complete && LOGO.naturalWidth) {
-      var ar = LOGO.naturalWidth / LOGO.naturalHeight, lh = 230, lw = lh * ar; if (lw > 420) { lw = 420; lh = lw / ar; }
-      c.drawImage(LOGO, CX - lw / 2, 150 - lh / 2, lw, lh);
-    }
-    c.restore();
-
-    // foto en aro rojo
-    var pc = outBack(prog(t, .5, 1.3)), cy = 770, rs = Math.max(pc, .001), r = 293 * rs, ro = 333 * rs;
-    c.save();
-    c.shadowColor = 'rgba(80,20,40,.3)'; c.shadowBlur = FAST ? 0 : 36; c.shadowOffsetY = FAST ? 10 : 18;
-    c.beginPath(); c.arc(CX, cy + 8 * rs, ro, 0, 7); c.fillStyle = ROd; c.fill(); c.shadowColor = 'transparent';
-    c.beginPath(); c.arc(CX, cy, ro, 0, 7);
-    var rg = c.createLinearGradient(0, cy - ro, 0, cy + ro); rg.addColorStop(0, aclarar(RO, .2)); rg.addColorStop(1, RO); c.fillStyle = rg; c.fill();
-    c.beginPath(); c.arc(CX, cy, r + 10 * rs, 0, 7); c.fillStyle = '#fff'; c.fill();
-    c.beginPath(); c.arc(CX, cy, r, 0, 7); c.clip();
+    // foto, adentro del aro violeta del fondo
+    var pc = outBack(prog(t, .5, 1.3)), CX = 539, cy = 806, rs = Math.max(pc, .001), r = 221 * rs;
+    c.save(); c.beginPath(); c.arc(CX, cy, r, 0, 7); c.clip();
     if (photo) cover(c, photo, CX - r, cy - r, r * 2, r * 2, 1);
-    else {
-      var gg = c.createLinearGradient(0, cy - r, 0, cy + r); gg.addColorStop(0, '#e9e6ea'); gg.addColorStop(1, '#dcd8dd'); c.fillStyle = gg; c.fillRect(CX - r, cy - r, r * 2, r * 2);
-      camara(c, CX, cy - 70 * rs, 1.05 * rs);
-      c.fillStyle = '#8b8790'; c.font = '700 ' + Math.round(50 * rs) + 'px ' + F; c.fillText('FOTO DEL', CX, cy + 105 * rs); c.fillText('CUMPLEAÑERO/A', CX, cy + 162 * rs);
+    else if (pc > .02) {
+      c.fillStyle = '#f3eefc'; c.fillRect(CX - r, cy - r, r * 2, r * 2);
+      c.fillStyle = '#7b4fd6'; rr(c, CX - 78 * rs, cy - 74 * rs, 156 * rs, 104 * rs, 18 * rs); c.fill(); rr(c, CX - 30 * rs, cy - 92 * rs, 60 * rs, 26 * rs, 8 * rs); c.fill();
+      c.fillStyle = '#f3eefc'; c.beginPath(); c.arc(CX, cy - 22 * rs, 36 * rs, 0, 7); c.fill(); c.fillStyle = '#7b4fd6'; c.beginPath(); c.arc(CX, cy - 22 * rs, 24 * rs, 0, 7); c.fill();
+      c.fillStyle = '#6a3fc8'; c.font = '800 ' + Math.round(42 * rs) + 'px ' + F; c.fillText('FOTO DEL', CX, cy + 82 * rs); c.fillText('CUMPLEAÑERO/A', CX, cy + 128 * rs);
     }
     c.restore();
 
-    // "¡ESTÁS INVITADO!"
-    var a2 = outBack(prog(t, .35, 1.1));
-    c.save(); c.translate(CX, 396); c.scale(Math.max(a2, .001), Math.max(a2, .001));
-    pill(c, -400, -75, 800, 150, RO, ROd);
-    c.font = '800 112px ' + F; fit(c, '¡ESTÁS INVITADO!', 700, 112, 800, 60);
-    inflado(c, '¡ESTÁS INVITADO!', 0, 36, '#fff', '#b3263a', 7);
+    // nombre en la placa amarilla, con letras de colores
+    var a3 = outCubic(prog(t, 1.1, 1.8)), nom = S.nombre.toUpperCase();
+    c.save(); c.globalAlpha = a3; c.translate(0, (1 - a3) * 40);
+    var fsN = fit(c, nom, 470, 104, 800, 44), tw = c.measureText(nom).width, xs = 539.5 - tw / 2;
+    var LET = [['#ff3e9a', '#b3126a'], ['#ff8a1f', '#b8560a'], ['#ffc400', '#b88600'], ['#45c21f', '#2b7d12'], ['#2fa0ff', '#1462ad'], ['#8a4dff', '#5221b5']];
+    c.textAlign = 'left';
+    for (var q = 0; q < nom.length; q++) { var cc = LET[q % LET.length]; inflado(c, nom[q], xs + c.measureText(nom.slice(0, q)).width, 1105 + fsN * .36, cc[0], cc[1], 6); }
     c.restore();
 
-    // nombre en placa crema
-    var a3 = outCubic(prog(t, 1.1, 1.8));
-    c.save(); c.globalAlpha = a3; c.translate(0, (1 - a3) * 60);
-    pill(c, CX - 440, 1040, 880, 205, CR, '#ecd9d2', 100);
-    for (var sd = -1; sd <= 1; sd += 2) { c.save(); c.translate(CX + sd * 360, 1120); c.scale(sd, 1); rayitas(c, 0, 0, -1, NA); c.restore(); }
-    var fs0 = fit(c, S.nombre.toUpperCase(), 620, 170, 800, 60);
-    inflado(c, S.nombre.toUpperCase(), CX, 1120 + fs0 * .36, MA, MAd, 8);
-    c.restore();
-
+    // edad en la pastilla rosa (entre las estrellitas)
     if (S.edad) {
       var a4 = outBack(prog(t, 1.5, 2.2));
-      c.save(); c.translate(CX, 1270); c.scale(Math.max(a4, .001), Math.max(a4, .001));
+      c.save(); c.translate(539, 1241); c.scale(Math.max(a4, .001), Math.max(a4, .001));
       var et = S.edad + (+S.edad === 1 ? ' AÑO' : ' AÑOS');
-      c.font = '800 86px ' + F; var ew = Math.max(360, c.measureText(et).width + 230);
-      pill(c, -ew / 2, -50, ew, 100, TE, TEd);
-      inflado(c, et, 0, 30, '#fff', '#256b68', 5);
-      c.strokeStyle = '#fff'; c.lineWidth = 8; c.lineCap = 'round';
-      c.beginPath(); c.moveTo(-ew / 2 + 50, 0); c.lineTo(-ew / 2 + 85, 0); c.moveTo(ew / 2 - 85, 0); c.lineTo(ew / 2 - 50, 0); c.stroke();
+      var fe = fit(c, et, 230, 64, 800, 34);
+      inflado(c, et, 0, fe * .36, '#fff', '#9c0f55', 5);
       c.restore();
     }
 
-    // tarjeta: fecha | hora | dirección
-    var a6 = outCubic(prog(t, 2.2, 3)); c.save(); c.globalAlpha = a6; c.translate(0, (1 - a6) * 60);
-    var bx = 34, by = 1400, bw = 1012, bh = 255;
-    c.save(); c.shadowColor = 'rgba(80,20,40,.25)'; c.shadowBlur = FAST ? 0 : 30; c.shadowOffsetY = 14;
-    rr(c, bx, by + 8, bw, bh, 58); c.fillStyle = ROd; c.fill(); c.restore();
-    rr(c, bx, by, bw, bh, 58); c.fillStyle = RO; c.fill();
-    rr(c, bx + 11, by + 11, bw - 22, bh - 22, 48); c.fillStyle = '#fff'; c.fill();
-    c.fillStyle = 'rgba(238,72,84,.45)'; c.fillRect(400, by + 40, 4, bh - 80); c.fillRect(680, by + 40, 4, bh - 80);
-    c.textAlign = 'center';
-    // fecha
-    icoCal(c, 220, by + 72, .95);
+    // día, hora y dirección debajo de cada ícono de la tarjeta
+    var a6 = outCubic(prog(t, 2.2, 3)); c.save(); c.globalAlpha = a6; c.translate(0, (1 - a6) * 30);
+    var TXc = '#3a1f86', TX2 = '#5d4a8f';
     var fp = (S.fecha || '').split(' '), f1 = (fp[0] || '').replace(/,$/, '').toUpperCase(), f2 = fp.slice(1).join(' ').toUpperCase();
-    fit(c, f1, 330, 50, 800, 28); c.fillStyle = TX; c.fillText(f1, 220, by + 170);
-    fit(c, f2, 330, 44, 800, 26); c.fillText(f2, 220, by + 218);
-    // hora
-    icoReloj(c, 541, by + 74, 1);
-    fit(c, S.hora.toUpperCase(), 250, 64, 800, 30); c.fillStyle = TX; c.fillText(S.hora.toUpperCase(), 541, by + 192);
-    // dónde
-    icoPin(c, 862, by + 74, 1);
+    fit(c, f1, 185, 40, 800, 24); c.fillStyle = TXc; c.fillText(f1, 340, 1480);
+    fit(c, f2, 185, 26, 800, 16); c.fillText(f2, 340, 1516);
+    fit(c, S.hora.toUpperCase(), 180, 46, 800, 26); c.fillText(S.hora.toUpperCase(), 540, 1506);
     var pr = LUGAR.split(/,\s*/), l1 = (pr[0] || '').toUpperCase(), l2 = pr.slice(1).join(', ').toUpperCase();
-    fit(c, l1, 330, 40, 800, 24); c.fillStyle = TX; c.fillText(l1, 862, by + 170);
-    if (l2) { fit(c, l2, 330, 36, 700, 22); c.fillStyle = '#6a5560'; c.fillText(l2, 862, by + 214); }
-    c.restore();
-
-    // "¡No faltes!"
-    var a7 = outBack(prog(t, 2.8, 3.5)), pu = 1 + (t < 90 ? .025 * Math.sin(t * 3) : 0);
-    c.save(); c.translate(CX, 1762); c.scale(Math.max(a7, .001) * pu, Math.max(a7, .001) * pu);
-    pill(c, -280, -62, 560, 124, MA, MAd);
-    c.font = '800 84px ' + F; inflado(c, '¡No faltes!', 0, 28, '#fff', '#8e0450', 5);
-    rayitas(c, -215, -2, -1, '#fff'); rayitas(c, 215, -2, 1, '#fff');
+    fit(c, l1, 185, 28, 800, 16); c.fillStyle = TXc; c.fillText(l1, 739, 1480);
+    if (l2) { fit(c, l2, 185, 22, 700, 14); c.fillStyle = TX2; c.fillText(l2, 739, 1514); }
     c.restore();
 
     c.restore();
