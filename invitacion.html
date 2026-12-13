@@ -64,6 +64,19 @@
   .hs-edad input::-webkit-outer-spin-button,.hs-edad input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
   .hs-fecha{left:22.2%;top:69.3%;width:18.6%;height:11.8%;border-radius:18px}
   .hs-hora{left:41.2%;top:69.3%;width:17.6%;height:11.8%;border-radius:18px}
+  /* Planeta Niños: zonas para editar con borde celeste al 50 % punteado que corre, y un cartelito arriba de cada una */
+  .hs,.hs:hover,.hs:focus-within{border:0!important;animation:none!important;background:transparent!important}
+  .hs:hover,.hs:focus-within{background:rgba(91,200,255,.12)!important}
+  .hs .mq{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+  .hs .mq rect{fill:none;stroke:rgba(91,200,255,.5);stroke-width:3;stroke-dasharray:10 7;animation:mqAnda 1s linear infinite}
+  .hs:hover .mq rect,.hs:focus-within .mq rect{stroke:rgba(91,200,255,.95)}
+  @keyframes mqAnda{to{stroke-dashoffset:-17}}
+  .hs .cart{position:absolute;left:50%;top:0;transform:translate(-50%,-62%);pointer-events:none;white-space:nowrap;z-index:2;
+    background:#5bc8ff;color:#0f2a4a;font:800 11px/1 'Montserrat','Baloo 2',system-ui,sans-serif;padding:5px 9px;border-radius:999px;box-shadow:0 4px 10px -4px rgba(0,0,0,.45);animation:cartSalta 1.6s ease-in-out infinite}
+  .hs .cart:after{content:'';position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:#5bc8ff;transform:translateX(-50%) rotate(45deg);border-radius:1px}
+  .hs .cart.listo{display:none}
+  @keyframes cartSalta{0%,100%{transform:translate(-50%,-62%)}50%{transform:translate(-50%,-80%)}}
+  @media (prefers-reduced-motion:reduce){.hs .mq rect,.hs .cart{animation:none}}
   .fhint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:rgba(var(--t-223d1e-rgb,34,61,30),.82);color:#fff;font-weight:700;font-size:calc(var(--u)*38);padding:calc(var(--u)*16) calc(var(--u)*30);border-radius:999px;white-space:nowrap;font-family:'Montserrat',sans-serif}
   .fhint.off{display:none}
   .mobhint{display:none}
@@ -701,6 +714,21 @@
     rd.readAsDataURL(f);
   });
 
+  /* zonas para editar: borde celeste punteado que corre + cartelito («Editá el nombre»…) que se va cuando lo editan */
+  (function () {
+    var CART = { 'hs-foto': 'Subí la foto', 'hs-nombre': 'Editá el nombre', 'hs-edad': 'Editá los años', 'hs-fecha': 'Elegí la fecha', 'hs-hora': 'Elegí la hora' };
+    var NS = 'http://www.w3.org/2000/svg';
+    document.querySelectorAll('.hs').forEach(function (h) {
+      var k = Object.keys(CART).filter(function (c) { return h.classList.contains(c); })[0]; if (!k) return;
+      var sv = document.createElementNS(NS, 'svg'); sv.setAttribute('class', 'mq'); var rc = document.createElementNS(NS, 'rect'); sv.appendChild(rc); h.appendChild(sv);
+      var ct = document.createElement('span'); ct.className = 'cart'; ct.textContent = CART[k]; h.appendChild(ct);
+      var medir = function () { var w = h.clientWidth, hh = h.clientHeight; rc.setAttribute('x', 1.5); rc.setAttribute('y', 1.5); rc.setAttribute('width', Math.max(0, w - 3)); rc.setAttribute('height', Math.max(0, hh - 3));
+        var r = k === 'hs-foto' ? Math.min(w, hh) / 2 : k === 'hs-edad' ? hh / 2 : 14; rc.setAttribute('rx', r); rc.setAttribute('ry', r); };
+      medir(); if (window.ResizeObserver) new ResizeObserver(medir).observe(h); else window.addEventListener('resize', medir);
+      var f = h.querySelector('input,select'); if (f) f.addEventListener('change', function () { ct.classList.add('listo'); });
+      if (f && f.type !== 'file') f.addEventListener('input', function () { ct.classList.add('listo'); });
+    });
+  })();
   function slug() { return (state().nombre || 'invitacion').toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, '-').replace(/^-|-$/g, '') || 'invitacion'; }
   function save(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   function msg(t) { $('msg').textContent = t || ''; }
