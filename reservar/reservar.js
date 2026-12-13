@@ -378,7 +378,7 @@ function abrirPlanes(f, abridor) {
       h('h4', null, 'Días y precio'), h('div', { class: 'fzp-dias' }, d.grupos.map(g => h('div', { class: 'fzp-d' }, h('div', null, h('b', null, g.txt), h('small', null, g.horas.join(' · ') + ' hs')), h('strong', null, money(g.precio)))),
         d.feriado != null ? h('div', { class: 'fzp-d' }, h('div', null, h('b', null, 'Feriados')), h('strong', null, money(d.feriado))) : ''),
       pagosLista().length ? pagosEl() : d.sena > 0 ? h('p', { class: 'muted small', style: 'margin:.6rem 0 0' }, 'Reservás la fecha con una seña de ' + money(d.sena) + '.') : '',
-      h('button', { type: 'button', class: 'btn block', style: 'margin-top:.9rem', onclick: () => { if (FZ) FZ.conHist = false; try { if (history.state && history.state.fz) history.replaceState(null, ''); } catch (e) {} cerrarPlanes(true); elegirPlan(p); } }, 'Elegir este'));
+      h('button', { type: 'button', class: 'btn block', style: 'margin-top:.9rem', onclick: () => { const conHist = FZ && FZ.conHist && history.state && history.state.fz; if (FZ) FZ.conHist = false; cerrarPlanes(true); elegirPlan(p); if (conHist) { S.saltarPop = true; history.back(); } } }, 'Elegir este'));
   };
   const el = h('div', { class: 'fz-bg', onclick: ev => { if (ev.target === ev.currentTarget) cerrar(); } },
     h('div', { class: 'fz', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tit },
@@ -398,7 +398,8 @@ function cerrarPlanes(sinHist, luego) {
   else if (luego) luego();
   if (!luego && z.abridor && document.body.contains(z.abridor)) z.abridor.focus({ preventScroll: true });
 }
-window.addEventListener('popstate', () => { if (FZ) { FZ.conHist = false; cerrarPlanes(true); } const f = S.trasAtras; S.trasAtras = null; if (f) f(); });
+window.addEventListener('popstate', () => { if (S.saltarPop) { S.saltarPop = false; return; }   /* «Elegir este»: se saca la entrada de la ventana sin depender de esperar este evento */
+  if (FZ) { FZ.conHist = false; cerrarPlanes(true); } const f = S.trasAtras; S.trasAtras = null; if (f) f(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && FZ) cerrarPlanes(false); });
 function elegirPlan(p, desdeLink) {
   S.pre = { plan: p, turno: '' }; S.plan = null; S.fecha = ''; S.slot = null;
