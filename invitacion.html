@@ -444,8 +444,11 @@
     }
     BGD = cv; BGDKEY = key; STK = null; rerender();
   }
+  /* fondo: la imagen de Planeta Niños (marciano, cartel, nena y nene). Mientras carga, el fondo de confites de siempre. */
+  var FONDO_IMG = new Image(); FONDO_IMG.onload = function () { rerender(); }; FONDO_IMG.src = './assets/inv/fondo-planeta.jpg';
   function drawBG(c, t) {
     c.fillStyle = '#fdf8f4'; c.fillRect(0, 0, W, H);
+    if (FONDO_IMG.complete && FONDO_IMG.naturalWidth) { c.drawImage(FONDO_IMG, 0, 0, W, H); return; }
     if (!FONDO) FONDO = fondoMarca(); c.drawImage(FONDO, 0, 0, W, H);
   }
   function drawScene(c, t) {
