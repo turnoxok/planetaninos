@@ -57,6 +57,24 @@
   .hs input{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;outline:0;font-family:'Baloo 2',system-ui,sans-serif;font-weight:800;text-align:center;color:transparent;caret-color:#fff;cursor:pointer}
   .hs input[type=file],.hs input[type=date],.hs input[type=time]{opacity:0;font-size:16px}
   .hs select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
+  /* nombre y años: al tocar se ve claro dónde escribir (fondo blanco, letras y cursor visibles) */
+  .hs-nombre.edit,.hs-edad.edit{background:rgba(255,255,255,.94)!important;box-shadow:0 0 0 3px #5bc8ff,0 6px 18px -6px rgba(0,0,0,.5)}
+  .hs-nombre.edit input,.hs-edad.edit input{color:#5a2d91;caret-color:#ff3d8b!important}
+  .hs-nombre input::placeholder,.hs-edad input::placeholder{color:rgba(90,45,145,.35)}
+  /* horario: ventanita con los horarios del panel + inicio y fin a mano */
+  .hpop{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-end;justify-content:center;background:rgba(20,10,40,.45);border-radius:inherit}
+  .hpop[hidden]{display:none}
+  .hcaja{position:relative;width:92%;margin-bottom:6%;background:#fff;color:#2a1650;border-radius:20px;padding:16px 14px 14px;box-shadow:0 20px 40px -10px rgba(0,0,0,.6);font-family:'Montserrat','Baloo 2',system-ui,sans-serif;text-align:center}
+  .hcaja b{display:block;font-size:16px;margin:0 0 10px}
+  .hcaja small{display:block;font-size:12px;color:#6b5a8a;margin:12px 0 6px}
+  .hx{position:absolute;right:8px;top:6px;border:0;background:none;font-size:18px;color:#6b5a8a;cursor:pointer;padding:4px 8px}
+  .hchips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .hchips button{border:2px solid #b9a6e0;background:#f6f1ff;color:#4a2a85;font:800 14px/1 'Montserrat',system-ui,sans-serif;padding:10px 12px;border-radius:999px;cursor:pointer}
+  .hchips button.on{background:#7b3fe4;border-color:#7b3fe4;color:#fff}
+  .hman{display:flex;gap:8px}
+  .hman label{flex:1;display:flex;flex-direction:column;gap:4px;font:700 12px/1 'Montserrat',system-ui,sans-serif;color:#4a2a85}
+  .hman input{font:700 16px 'Montserrat',system-ui,sans-serif;padding:8px;border:2px solid #b9a6e0;border-radius:12px;color:#2a1650;background:#fff;width:100%;box-sizing:border-box}
+  .hok{margin-top:12px;width:100%;border:0;background:#25b34a;color:#fff;font:800 16px/1 'Montserrat',system-ui,sans-serif;padding:12px;border-radius:999px;cursor:pointer}
   .hs-foto{left:29.07%;top:30.26%;width:41.67%;height:23.44%;border-radius:50%}
   .hs-nombre{left:25.9%;top:54.6%;width:48.1%;height:5.8%}
   .hs-nombre input{font-size:calc(var(--u)*100);line-height:1;text-transform:uppercase}
@@ -169,7 +187,17 @@
         <div class="hs hs-nombre"><input type="text" id="nombre" maxlength="16" value="Sofía" aria-label="Nombre" autocomplete="off" /></div>
         <div class="hs hs-edad"><input type="number" id="edad" min="1" max="99" inputmode="numeric" value="7" aria-label="Edad que cumple" /></div>
         <label class="hs hs-fecha"><input type="date" id="fecha" aria-label="Fecha" /></label>
-        <label class="hs hs-hora"><select id="hora" aria-label="Horario del cumple"></select></label>
+        <div class="hs hs-hora" id="horaBtn" role="button" tabindex="0" aria-label="Horario del cumple"><input type="hidden" id="hora" /></div>
+        <div class="hpop" id="hpop" hidden>
+          <div class="hcaja">
+            <button type="button" class="hx" id="hcerrar" aria-label="Cerrar">✕</button>
+            <b>Horario del cumple</b>
+            <div class="hchips" id="hchips"></div>
+            <small>¿Otro horario? Ponelo a mano:</small>
+            <div class="hman"><label>Empieza<input type="time" id="hini" step="900" /></label><label>Termina<input type="time" id="hfin" step="900" /></label></div>
+            <button type="button" class="hok" id="hok">Listo</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -241,17 +269,42 @@
   var TURNOS = [];
   function hcorta(v) { var t = String(v).replace(/:00$/, ''); return /^0\d/.test(t) && t.length > 2 ? t.slice(1) : t.replace(/^0(?=\d$)/, ''); }
   function horarioTxt(v) { if (!v) return ''; var p = v.split('-'); return 'De ' + hcorta(p[0]) + ' a ' + hcorta(p[1]) + ' hs'; }
-  function horarios() {
-    var sel = $('hora'), prev = sel.value, f = $('fecha').value, d = f ? new Date(f + 'T12:00:00').getDay() : -1;
+  var HSEL = '';   /* horario elegido «14:00-17:00» (de los del panel o a mano) */
+  function opcionesHora() {
+    var f = $('fecha').value, d = f ? new Date(f + 'T12:00:00').getDay() : -1;
     var cum = TURNOS.filter(function (t) { return !/bautism|comuni|noche/i.test(t.etiqueta || ''); });
     var vale = function (t) { return d >= 0 && String(t.dias).split(',').indexOf(String(d)) >= 0 && (!t.desde || t.desde <= f) && (!t.hasta || t.hasta >= f); };
     var del = cum.filter(vale); if (!del.length) del = cum.filter(function (t) { return !/feriado/i.test(t.etiqueta || ''); });
     var vis = {}, ops = [];
     del.slice().sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; }).forEach(function (t) { var k = t.inicio + '-' + t.fin; if (!vis[k]) { vis[k] = 1; ops.push(k); } });
-    sel.innerHTML = ''; ops.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = horarioTxt(k); sel.appendChild(o); });
-    sel.value = ops.indexOf(prev) >= 0 ? prev : (ops[0] || ''); rerender();
+    return ops;
   }
-  fetch('./planes-datos.json').then(function (r) { return r.json(); }).then(function (d) { TURNOS = (d && d.turnos) || []; horarios(); }).catch(function () {});
+  function ponerHora(v) { HSEL = v || ''; $('hora').value = HSEL; rerender(); }
+  function horarios() {   /* al cambiar el día o llegar los horarios del panel: si no lo pusieron a mano, toma el primero de ese día */
+    var ops = opcionesHora();
+    if (!$('hora').dataset.mano) ponerHora(ops.indexOf(HSEL) >= 0 ? HSEL : (ops[0] || HSEL));
+    pintarChips();
+  }
+  function pintarChips() {
+    var c = $('hchips'), ops = opcionesHora(); c.innerHTML = '';
+    if (!ops.length) { c.innerHTML = '<span style="font-size:13px;color:#6b5a8a">Elegí primero el día</span>'; return; }
+    ops.forEach(function (k) { var b = document.createElement('button'); b.type = 'button'; b.textContent = horarioTxt(k); if (k === HSEL) b.className = 'on';
+      b.onclick = function () { delete $('hora').dataset.mano; ponerHora(k); listoHora(); }; c.appendChild(b); });
+  }
+  function abrirHora() { pintarChips(); var p = HSEL.split('-'); $('hini').value = p[0] || ''; $('hfin').value = p[1] || ''; $('hpop').hidden = false; }
+  function listoHora() { $('hpop').hidden = true; var ct = document.querySelector('.hs-hora .cart'); if (ct && HSEL) ct.classList.add('listo'); }
+  $('horaBtn').addEventListener('click', abrirHora);
+  $('horaBtn').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrirHora(); } });
+  $('hcerrar').addEventListener('click', function () { $('hpop').hidden = true; });
+  $('hpop').addEventListener('click', function (e) { if (e.target === $('hpop')) $('hpop').hidden = true; });
+  function aMano() { var a = $('hini').value, b = $('hfin').value; if (a && b && a + '-' + b !== HSEL) { $('hora').dataset.mano = '1'; ponerHora(a + '-' + b); pintarChips(); } }
+  $('hini').addEventListener('change', aMano); $('hfin').addEventListener('change', aMano);
+  $('hok').addEventListener('click', function () { aMano(); listoHora(); });
+  /* horarios: primero la copia guardada (al instante) y enseguida los del panel en vivo, que mandan */
+  var VIVO = false;
+  fetch('./planes-datos.json').then(function (r) { return r.json(); }).then(function (d) { if (!VIVO) { TURNOS = (d && d.turnos) || []; horarios(); } }).catch(function () {});
+  fetch('./reservar/config.json').then(function (r) { return r.json(); }).then(function (cf) { return fetch(cf.api + '?action=config' + (cf.cliente ? '&cl=' + encodeURIComponent(cf.cliente) : '')); })
+    .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok && j.data && j.data.turnos) { VIVO = true; TURNOS = j.data.turnos; horarios(); } }).catch(function () {});
   function state() {
     return {
       nombre: ($('nombre').value || '').trim() || 'Nombre',
@@ -759,7 +812,7 @@
     playing = true; vidStart(function () { t0 = performance.now(); requestAnimationFrame(loop); });
   };
 
-  ['nombre', 'edad', 'fecha', 'hora'].forEach(function (id) { $(id).addEventListener('input', rerender); $(id).addEventListener('change', rerender); });
+  ['nombre', 'edad', 'fecha'].forEach(function (id) { $(id).addEventListener('input', rerender); $(id).addEventListener('change', rerender); });
   $('fecha').addEventListener('click', function () { try { this.showPicker && this.showPicker(); } catch (e) {} });
   $('fecha').addEventListener('change', horarios);
   $('foto').addEventListener('change', function (e) {
@@ -792,6 +845,14 @@
       if (f && f.type !== 'file') f.addEventListener('input', function () { ct.classList.add('listo'); });
     });
   })();
+  /* nombre y años: al tocar se borra lo de ejemplo (Sofía / 7) y queda listo para escribir; si lo dejan vacío vuelve el ejemplo */
+  ['nombre', 'edad'].forEach(function (id) {
+    var el = $(id), ej = el.value, hs = el.parentNode;
+    el.placeholder = id === 'nombre' ? 'Nombre' : 'Años';
+    el.addEventListener('focus', function () { hs.classList.add('edit'); if (el.value === ej && !el.dataset.tocado) { el.value = ''; rerender(); } });
+    el.addEventListener('input', function () { el.dataset.tocado = '1'; });
+    el.addEventListener('blur', function () { hs.classList.remove('edit'); if (!el.value.trim()) { el.value = ej; delete el.dataset.tocado; rerender(); } });
+  });
   function slug() { return (state().nombre || 'invitacion').toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, '-').replace(/^-|-$/g, '') || 'invitacion'; }
   function save(blob, name) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
   function msg(t) { $('msg').textContent = t || ''; }
