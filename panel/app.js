@@ -381,7 +381,8 @@ function nuevaReserva(pre) {
   const slotsEl = h('div', { class: 'slotbtns' }), fi = inp('fecha', { type: 'date', required: true, value: st.fecha }), tot = inp('total', { type: 'number', placeholder: 'Precio del turno' }), sen = inp('sena', { type: 'number', placeholder: 'Seña' });
   const ninoBox = h('div', { class: 'grid2', hidden: true }, campo('Cumpleañero/a', inp('ninoNombre', { placeholder: 'Nombre del chico/a', maxlength: 60 })), campo('Cumple (años)', inp('ninoEdad', { type: 'number', min: 1, max: 99, placeholder: 'Ej. 6' })));
   const plan = () => st.planes.find(x => x.id === planSel.value) || null;
-  const T = id => (S.turnos || []).find(t => t.id === id) || {};
+  let TU = S.turnos || [];
+  const T = id => TU.find(t => t.id === id) || {};
   const vale = (p, s) => {   // ¿este plan se puede en este horario libre?
     if (!p || !p.precios || !Object.keys(p.precios).length || p.precios[s.turnoId] != null && p.precios[s.turnoId] !== '') return true;
     const t = T(s.turnoId); if (!/feriado/i.test(t.etiqueta || '')) return false;
@@ -415,7 +416,8 @@ function nuevaReserva(pre) {
   };
   const cargar = async () => { st.fecha = fi.value; slotsEl.replaceChildren(h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })); try { const ag = await api('admin.agenda', { mes: mesDe(fi.value) }); st.slots = (ag.dias[fi.value] || []).filter(s => s.estado === 'libre'); opciones(); pintar(); } catch (e) { slotsEl.replaceChildren(e.message); } };
   planSel.addEventListener('change', () => { ninoBox.hidden = !esCumplePlan(plan()); pintar(); });
-  Promise.all([api('admin.planes'), S.turnos && S.turnos.length ? null : cargarBase()]).then(([l]) => { st.planes = l.filter(p => p.activo); if (!st.planes.length) return pintar(); planBox.hidden = false; tot.placeholder = 'Lo define el plan'; opciones(); pintar(); }).catch(() => {});
+  const fresco = a => pcFresco(a + '|{}', a).catch(() => api(a));   // planes y horarios recién leídos (no los guardados en el celu, que pueden ser viejos)
+  Promise.all([fresco('admin.planes'), fresco('admin.turnos')]).then(([l, tu]) => { if (tu && tu.length) TU = tu; st.planes = l.filter(p => p.activo); if (!st.planes.length) return pintar(); planBox.hidden = false; tot.placeholder = 'Lo define el plan'; opciones(); pintar(); }).catch(() => {});
   fi.addEventListener('change', cargar); cargar(); sheet('Nueva reserva', f);
 }
 
