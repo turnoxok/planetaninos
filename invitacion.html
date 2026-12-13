@@ -56,6 +56,7 @@
   @keyframes hsp{50%{border-color:rgba(var(--t-b1c74d-rgb,177,199,77),1);background:rgba(var(--t-b1c74d-rgb,177,199,77),.14)}}
   .hs input{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;outline:0;font-family:'Baloo 2',system-ui,sans-serif;font-weight:800;text-align:center;color:transparent;caret-color:#fff;cursor:pointer}
   .hs input[type=file],.hs input[type=date],.hs input[type=time]{opacity:0;font-size:16px}
+  .hs select{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px}
   .hs-foto{left:29.07%;top:30.26%;width:41.67%;height:23.44%;border-radius:50%}
   .hs-nombre{left:25.9%;top:54.6%;width:48.1%;height:5.8%}
   .hs-nombre input{font-size:calc(var(--u)*100);line-height:1;text-transform:uppercase}
@@ -168,7 +169,7 @@
         <div class="hs hs-nombre"><input type="text" id="nombre" maxlength="16" value="Sofía" aria-label="Nombre" autocomplete="off" /></div>
         <div class="hs hs-edad"><input type="number" id="edad" min="1" max="99" inputmode="numeric" value="7" aria-label="Edad que cumple" /></div>
         <label class="hs hs-fecha"><input type="date" id="fecha" aria-label="Fecha" /></label>
-        <label class="hs hs-hora"><input type="time" id="hora" value="16:00" aria-label="Hora" /></label>
+        <label class="hs hs-hora"><select id="hora" aria-label="Horario del cumple"></select></label>
       </div>
     </div>
   </div>
@@ -236,12 +237,27 @@
     var t = d.toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
+  /* Horario: inicio y fin, solo de los turnos de cumple que el salón tiene ese día (salen del panel vía planes-datos.json, igual que reservar). */
+  var TURNOS = [];
+  function hcorta(v) { var t = String(v).replace(/:00$/, ''); return /^0\d/.test(t) && t.length > 2 ? t.slice(1) : t.replace(/^0(?=\d$)/, ''); }
+  function horarioTxt(v) { if (!v) return ''; var p = v.split('-'); return 'De ' + hcorta(p[0]) + ' a ' + hcorta(p[1]) + ' hs'; }
+  function horarios() {
+    var sel = $('hora'), prev = sel.value, f = $('fecha').value, d = f ? new Date(f + 'T12:00:00').getDay() : -1;
+    var cum = TURNOS.filter(function (t) { return !/bautism|comuni|noche/i.test(t.etiqueta || ''); });
+    var vale = function (t) { return d >= 0 && String(t.dias).split(',').indexOf(String(d)) >= 0 && (!t.desde || t.desde <= f) && (!t.hasta || t.hasta >= f); };
+    var del = cum.filter(vale); if (!del.length) del = cum.filter(function (t) { return !/feriado/i.test(t.etiqueta || ''); });
+    var vis = {}, ops = [];
+    del.slice().sort(function (a, b) { return a.inicio < b.inicio ? -1 : 1; }).forEach(function (t) { var k = t.inicio + '-' + t.fin; if (!vis[k]) { vis[k] = 1; ops.push(k); } });
+    sel.innerHTML = ''; ops.forEach(function (k) { var o = document.createElement('option'); o.value = k; o.textContent = horarioTxt(k); sel.appendChild(o); });
+    sel.value = ops.indexOf(prev) >= 0 ? prev : (ops[0] || ''); rerender();
+  }
+  fetch('./planes-datos.json').then(function (r) { return r.json(); }).then(function (d) { TURNOS = (d && d.turnos) || []; horarios(); }).catch(function () {});
   function state() {
     return {
       nombre: ($('nombre').value || '').trim() || 'Nombre',
       edad: ($('edad').value || '').trim(),
       fecha: fechaTxt($('fecha').value),
-      hora: $('hora').value ? $('hora').value + ' hs' : ''
+      hora: horarioTxt($('hora').value)
     };
   }
 
@@ -620,27 +636,42 @@
 
   // Dibuja un cuadro de la invitación. c: contexto, k: escala (ancho / 1080), t: segundos
   function draw(c, k, tAbs) {
-    /* Planeta Niños (13/12): el fondo ya trae todo lo fijo (cartel, «¡ESTÁS INVITADO!», aro de la foto, placa del nombre,
-       pastilla de la edad, tarjeta con íconos y «¡No faltes!"). Acá solo se escribe lo que cambia, en su lugar. */
-    var t = tAbs >= 90 ? tAbs : tAbs - TOUR;
+    /* Planeta Niños: el fondo trae todo lo fijo; acá van los datos que cambian y la animación.
+       Animación (13 s): entrada escalonada (0-3 s) y después todo sigue vivo: cámara que se acerca y vuelve, nombre en ola,
+       edad que late, foto que respira con destellos, brillos que cruzan cintas y placas, estrellas que titilan y confeti.
+       El último cuadro (y la vista quieta, t >= 90) es la invitación completa y quieta. */
+    var t = tAbs >= 90 ? tAbs : tAbs - TOUR, Q = tAbs >= 90, T = Math.max(0, t);
     var S = state();
     c.save(); c.scale(k, k);
     c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+    // cámara: acercamiento suave que vuelve justo al final
+    var z = Q ? 1 : 1 + .045 * Math.sin(Math.PI * clamp(tAbs / DUR, 0, 1));
+    c.save(); c.translate(W / 2, 860); c.scale(z, z); c.translate(-W / 2, -860);
     drawBG(c, tAbs);
-    if (t < 0) { c.restore(); return; }
+    if (t < 0) { c.restore(); c.restore(); return; }
 
-    // confites que caen despacio
-    var R = rng(11), cols = ['#ff3e9a', '#ffc928', '#2fa8ff', '#6cc61f'];
-    for (var i = 0, NC = FAST ? 8 : 12; i < NC; i++) {
-      var x0 = R() * W, sp = 40 + R() * 70, ph0 = R() * H, sz = 14 + R() * 10, col = cols[i % 4], rot0 = R() * 6, sw = 20 + R() * 40;
-      var y = ((ph0 + t * sp) % (H + 60)) - 30, x = x0 + Math.sin(t * 1.2 + i) * sw;
-      c.save(); c.translate(x, y); c.rotate(rot0 + t * 1.3); c.fillStyle = col; c.globalAlpha = .55;
-      rr(c, -sz / 2, -sz / 4, sz, sz / 2, sz / 4); c.fill(); c.restore();
+    // estrellas del fondo que titilan
+    [[92, 57], [325, 46], [757, 44], [1008, 236], [57, 255], [998, 442], [890, 681], [214, 905]].forEach(function (p, i) {
+      var a = Q ? 0 : Math.pow(Math.max(0, Math.sin(T * 2.1 + i * 1.9)), 3); if (a < .03) return;
+      c.save(); c.translate(p[0], p[1]); c.rotate(T + i); c.globalAlpha = a; c.fillStyle = '#fff';
+      c.beginPath(); for (var s = 0; s < 8; s++) { var rr2 = s % 2 ? 4 : 26, an = s * Math.PI / 4; c.lineTo(Math.cos(an) * rr2, Math.sin(an) * rr2); } c.closePath(); c.fill(); c.restore();
+    });
+
+    // brillo que cruza (cintas y placas del fondo), uno cada tanto
+    function brillo(x, y, w, h, r, t0) {
+      if (Q) return; var p = (T - t0) % 4.2; if (p < 0 || p > .9) return;
+      var bx = x - 140 + (w + 280) * (p / .9);
+      c.save(); rr(c, x, y, w, h, r); c.clip();
+      var g = c.createLinearGradient(bx - 70, 0, bx + 70, 0); g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(.5, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+      c.translate(bx, y + h / 2); c.transform(1, 0, -.35, 1, 0, 0); c.translate(-bx, -(y + h / 2)); c.fillStyle = g; c.fillRect(bx - 70, y - 20, 140, h + 40); c.restore();
     }
-    c.globalAlpha = 1;
+    brillo(226, 444, 640, 128, 64, 3.0);     // «¡ESTÁS INVITADO!»
+    brillo(262, 1033, 556, 145, 72, 3.5);    // placa del nombre
+    brillo(339, 1194, 404, 96, 48, 3.9);     // pastilla de la edad
+    brillo(232, 1636, 622, 176, 88, 4.3);    // «¡No faltes!»
 
-    // foto, adentro del aro violeta del fondo
-    var pc = outBack(prog(t, .5, 1.3)), CX = 539, cy = 806, rs = Math.max(pc, .001), r = 221 * rs;
+    // foto: entra con rebote y después respira; destellos que giran por el aro
+    var pc = outBack(prog(t, .5, 1.3)), CX = 539, cy = 806, br = Q ? 1 : 1 + .012 * Math.sin(T * 2.4) * prog(t, 1.3, 2), rs = Math.max(pc, .001) * br, r = 221 * rs;
     c.save(); c.beginPath(); c.arc(CX, cy, r, 0, 7); c.clip();
     if (photo) cover(c, photo, CX - r, cy - r, r * 2, r * 2, 1);
     else if (pc > .02) {
@@ -650,38 +681,66 @@
       c.fillStyle = '#6a3fc8'; c.font = '800 ' + Math.round(42 * rs) + 'px ' + F; c.fillText('FOTO DEL', CX, cy + 82 * rs); c.fillText('CUMPLEAÑERO/A', CX, cy + 128 * rs);
     }
     c.restore();
-
-    // nombre en la placa amarilla, con letras de colores
-    var a3 = outCubic(prog(t, 1.1, 1.8)), nom = S.nombre.toUpperCase();
-    c.save(); c.globalAlpha = a3; c.translate(0, (1 - a3) * 40);
-    var fsN = fit(c, nom, 470, 104, 800, 44), tw = c.measureText(nom).width, xs = 539.5 - tw / 2;
-    var LET = [['#ff3e9a', '#b3126a'], ['#ff8a1f', '#b8560a'], ['#ffc400', '#b88600'], ['#45c21f', '#2b7d12'], ['#2fa0ff', '#1462ad'], ['#8a4dff', '#5221b5']];
-    c.textAlign = 'left';
-    for (var q = 0; q < nom.length; q++) { var cc = LET[q % LET.length]; inflado(c, nom[q], xs + c.measureText(nom.slice(0, q)).width, 1105 + fsN * .36, cc[0], cc[1], 6); }
-    c.restore();
-
-    // edad en la pastilla rosa (entre las estrellitas)
-    if (S.edad) {
-      var a4 = outBack(prog(t, 1.5, 2.2));
-      c.save(); c.translate(539, 1241); c.scale(Math.max(a4, .001), Math.max(a4, .001));
-      var et = S.edad + (+S.edad === 1 ? ' AÑO' : ' AÑOS');
-      var fe = fit(c, et, 230, 64, 800, 34);
-      inflado(c, et, 0, fe * .36, '#fff', '#9c0f55', 5);
-      c.restore();
+    if (!Q && pc > .95) for (var d = 0; d < 3; d++) {
+      var an = T * 1.2 + d * Math.PI * 2 / 3, rx = CX + Math.cos(an) * 248, ry = cy + Math.sin(an) * 248;
+      var gs = c.createRadialGradient(rx, ry, 0, rx, ry, 30); gs.addColorStop(0, 'rgba(255,255,255,.95)'); gs.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = gs; c.beginPath(); c.arc(rx, ry, 30, 0, 7); c.fill();
     }
 
-    // día, hora y dirección debajo de cada ícono de la tarjeta
-    var a6 = outCubic(prog(t, 2.2, 3)); c.save(); c.globalAlpha = a6; c.translate(0, (1 - a6) * 30);
-    var TXc = '#3a1f86', TX2 = '#5d4a8f';
-    var fp = (S.fecha || '').split(' '), f1 = (fp[0] || '').replace(/,$/, '').toUpperCase(), f2 = fp.slice(1).join(' ').toUpperCase();
-    fit(c, f1, 185, 40, 800, 24); c.fillStyle = TXc; c.fillText(f1, 340, 1480);
-    fit(c, f2, 185, 26, 800, 16); c.fillText(f2, 340, 1516);
-    fit(c, S.hora.toUpperCase(), 180, 46, 800, 26); c.fillText(S.hora.toUpperCase(), 540, 1506);
-    var pr = LUGAR.split(/,\s*/), l1 = (pr[0] || '').toUpperCase(), l2 = pr.slice(1).join(', ').toUpperCase();
-    fit(c, l1, 185, 28, 800, 16); c.fillStyle = TXc; c.fillText(l1, 739, 1480);
-    if (l2) { fit(c, l2, 185, 22, 700, 14); c.fillStyle = TX2; c.fillText(l2, 739, 1514); }
+    // nombre: las letras caen una por una y después hacen una ola
+    var nom = S.nombre.toUpperCase(), fsN = fit(c, nom, 470, 104, 800, 44), tw = c.measureText(nom).width, xs = 539.5 - tw / 2;
+    var LET = [['#ff3e9a', '#b3126a'], ['#ff8a1f', '#b8560a'], ['#ffc400', '#b88600'], ['#45c21f', '#2b7d12'], ['#2fa0ff', '#1462ad'], ['#8a4dff', '#5221b5']];
+    c.save(); c.textAlign = 'left';
+    for (var q = 0; q < nom.length; q++) {
+      var ap = Q ? 1 : outBack(prog(t, 1.1 + q * .07, 1.6 + q * .07)); if (ap <= 0) continue;
+      var ola = Q ? 0 : Math.sin(T * 3.2 - q * .6) * 7 * prog(t, 2.2, 2.8), cc = LET[q % LET.length], lx = xs + c.measureText(nom.slice(0, q)).width;
+      c.save(); c.globalAlpha = clamp(ap * 1.6, 0, 1); c.translate(lx, 1105 + fsN * .36 + (1 - ap) * -90 + ola);
+      inflado(c, nom[q], 0, 0, cc[0], cc[1], 6); c.restore();
+    }
     c.restore();
 
+    // edad: entra con rebote y después late
+    if (S.edad) {
+      var a4 = outBack(prog(t, 1.7, 2.3)), lat = Q ? 1 : 1 + .05 * Math.pow(Math.max(0, Math.sin(T * 4.2)), 6) * prog(t, 2.3, 2.6);
+      c.save(); c.translate(539, 1241); c.scale(Math.max(a4, .001) * lat, Math.max(a4, .001) * lat);
+      var et = S.edad + (+S.edad === 1 ? ' AÑO' : ' AÑOS'), fe = fit(c, et, 230, 64, 800, 34);
+      inflado(c, et, 0, fe * .36, '#fff', '#9c0f55', 5); c.restore();
+    }
+
+    // día, horario y dirección debajo de cada ícono (entran de a uno y quedan quietos para que se lean)
+    var TXc = '#3a1f86', TX2 = '#5d4a8f';
+    function col(i, fn) { var a = Q ? 1 : outCubic(prog(t, 2.3 + i * .15, 2.9 + i * .15)); if (a <= 0) return; c.save(); c.globalAlpha = a; c.translate(0, (1 - a) * 26); fn(); c.restore(); }
+    var fp = (S.fecha || '').split(' '), f1 = (fp[0] || '').replace(/,$/, '').toUpperCase(), f2 = fp.slice(1).join(' ').toUpperCase();
+    col(0, function () { fit(c, f1, 185, 40, 800, 24); c.fillStyle = TXc; c.fillText(f1, 340, 1480); fit(c, f2, 185, 26, 800, 16); c.fillText(f2, 340, 1516); });
+    var hx = (S.hora || '').replace(/^De\s+/i, '').toUpperCase();   // «14 A 17 HS»
+    col(1, function () { fit(c, hx, 182, 44, 800, 22); c.fillStyle = TXc; c.fillText(hx, 540, 1506); });
+    var pr = LUGAR.split(/,\s*/), l1 = (pr[0] || '').toUpperCase(), l2 = pr.slice(1).join(', ').toUpperCase();
+    col(2, function () { fit(c, l1, 185, 28, 800, 16); c.fillStyle = TXc; c.fillText(l1, 739, 1480); if (l2) { fit(c, l2, 185, 22, 700, 14); c.fillStyle = TX2; c.fillText(l2, 739, 1514); } });
+
+    // confeti: cae suave todo el tiempo y dos cañonazos desde abajo (2,5 s y 7,5 s)
+    if (!Q) {
+      var R = rng(11), CF = ['#ff3e9a', '#ffc928', '#2fa8ff', '#6cc61f', '#9b5cff', '#ff7a2f'];
+      for (var i = 0, NC = FAST ? 14 : 22; i < NC; i++) {
+        var x0 = R() * W, sp = 70 + R() * 90, ph0 = R() * H, sz = 14 + R() * 10, rot0 = R() * 6, sw = 20 + R() * 40;
+        var y = ((ph0 + T * sp) % (H + 60)) - 30, x = x0 + Math.sin(T * 1.2 + i) * sw;
+        c.save(); c.translate(x, y); c.rotate(rot0 + T * 1.6); c.scale(1, Math.abs(Math.cos(T * 3 + i)) * .8 + .2); c.fillStyle = CF[i % CF.length]; c.globalAlpha = .8 * prog(t, .3, 1);
+        rr(c, -sz / 2, -sz / 4, sz, sz / 2, sz / 4); c.fill(); c.restore();
+      }
+      c.globalAlpha = 1;
+      [[2.5, 7, FAST ? 60 : 90], [7.5, 19, FAST ? 50 : 70]].forEach(function (b) {
+        var dt = T - b[0]; if (dt < 0 || dt > 4.5) return; var R2 = rng(b[1]);
+        for (var j = 0; j < b[2]; j++) {
+          var lado = j % 2 ? 1 : -1, x0b = lado < 0 ? 150 : W - 150, y0b = H - 280;
+          var ang = (-90 + lado * -(10 + R2() * 32)) * Math.PI / 180, v = 1500 + R2() * 1100, tt = dt - R2() * .2; if (tt < 0) continue;
+          var dr = Math.exp(-tt * 1.15), xb = x0b + Math.cos(ang) * v * (1 - dr) / 1.15 + Math.sin(tt * 3 + j) * 28 * tt, yb = y0b + Math.sin(ang) * v * (1 - dr) / 1.15 + 250 * tt * tt;
+          if (yb > H + 40) continue;
+          var szb = 16 + R2() * 14, tipo = j % 3;
+          c.save(); c.globalAlpha = clamp(4.4 - dt, 0, 1); c.translate(xb, yb); c.rotate(R2() * 6 + tt * (4 + R2() * 6)); c.scale(1, Math.abs(Math.cos(tt * (6 + R2() * 8))) * .85 + .15); c.fillStyle = CF[j % CF.length];
+          if (tipo === 0) c.fillRect(-szb / 2, -szb / 4, szb, szb / 2); else if (tipo === 1) { c.beginPath(); c.arc(0, 0, szb / 2.6, 0, 7); c.fill(); } else { star(c, 0, 0, szb / 1.7, szb / 3.6, 0); c.fill(); }
+          c.restore();
+        }
+      });
+    }
+    c.restore();
     c.restore();
   }
 
@@ -701,7 +760,8 @@
   };
 
   ['nombre', 'edad', 'fecha', 'hora'].forEach(function (id) { $(id).addEventListener('input', rerender); $(id).addEventListener('change', rerender); });
-  ['fecha', 'hora'].forEach(function (id) { $(id).addEventListener('click', function () { try { this.showPicker && this.showPicker(); } catch (e) {} }); });
+  $('fecha').addEventListener('click', function () { try { this.showPicker && this.showPicker(); } catch (e) {} });
+  $('fecha').addEventListener('change', horarios);
   $('foto').addEventListener('change', function (e) {
     var f = e.target.files && e.target.files[0]; if (!f) return;
     var rd = new FileReader();
@@ -719,7 +779,7 @@
 
   /* zonas para editar: borde celeste punteado que corre + cartelito («Editá el nombre»…) que se va cuando lo editan */
   (function () {
-    var CART = { 'hs-foto': 'Subí la foto', 'hs-nombre': 'Editá el nombre', 'hs-edad': 'Editá los años', 'hs-fecha': 'Elegí el día', 'hs-hora': 'Elegí la hora' };
+    var CART = { 'hs-foto': 'Subí la foto', 'hs-nombre': 'Editá el nombre', 'hs-edad': 'Editá los años', 'hs-fecha': 'Elegí el día', 'hs-hora': 'Elegí el horario' };
     var NS = 'http://www.w3.org/2000/svg';
     document.querySelectorAll('.hs').forEach(function (h) {
       var k = Object.keys(CART).filter(function (c) { return h.classList.contains(c); })[0]; if (!k) return;
@@ -783,7 +843,7 @@
       var s0, ult = 0;
       vidStart(function () {
         s0 = performance.now(); rec.start(500);
-        if (src) { var n = au.ctx.currentTime; gain.gain.setValueAtTime(0, n); gain.gain.linearRampToValueAtTime(.9, n + .8); gain.gain.setValueAtTime(.9, n + DUR - 1.6); gain.gain.linearRampToValueAtTime(0, n + DUR - .1); src.start(0); }
+        if (src) { var n = au.ctx.currentTime; gain.gain.setValueAtTime(0, n); gain.gain.linearRampToValueAtTime(.9, n + .8); gain.gain.setValueAtTime(.9, n + DUR - 1.6); gain.gain.linearRampToValueAtTime(0, n + DUR - .1); src.start(0, 15); }
         tick();
       });
       function tick() {
