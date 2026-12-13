@@ -195,6 +195,6 @@ html.fz-on,html.fz-on body{overflow:hidden}
 .asis .dia.no .dd b{font-size:1.2rem}
 .asis .dia.no .tur i,.asis .dia.no .dp small{background:none;color:var(--mute)}
 /* personas de más en el cumple: aviso chico abajo */
-.mas-pers{margin:.6rem 0 0;font-size:.8rem;line-height:1.45;color:var(--mute)}
+.mas-pers{margin:.6rem 0 1rem;font-size:.8rem;line-height:1.45;color:var(--mute)}
 .mas-pers b{color:var(--ink)}
 .mas-pers ul{margin:.25rem 0 0;padding-left:1.1rem}
