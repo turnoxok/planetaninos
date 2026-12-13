@@ -5,7 +5,7 @@ Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
 
 ## Qué tiene
 - Web 3D con su marca (letrero con el marciano), juegos, cohete, banderas, combos, reservas online, panel, galería, invitación y mapa ("Cómo llegar" encima del sitio).
-- Tipos de evento con color en reservas y panel: **Cumpleaños**, **Bautismos | Comuniones** (sábados y domingos 12 a 16) y **Planeta de Noche** (22 a 02 hs). Bautismo y Noche no piden datos del chico ni invitados extra (`sinNino` / `sinExtras`).
+- Tipos de evento con color en reservas y panel: **Cumpleaños**, **Bautismos | Comuniones** (sábados y domingos 12 a 16, todo el año) y **Planeta de Noche** (22 a 02 hs). Bautismo y Noche no piden datos del chico ni invitados extra (`sinNino` / `sinExtras`).
 - Reservas: primero «¿Qué festejás?» (Cumple, Bautismo, Planeta de Noche). Cada opción abre una ventana encima (en celu sube desde abajo) con sus planes: nombre, qué incluye, precio, días y «Elegir este». Se cierra con la X, tocando afuera, con Esc o con el botón atrás del celu.
   - Cumple: Promo Diciembre, Plan Despegue y Despegue Plus → nombre y edad → invitados → día → horario → adicionales → resumen.
   - Bautismo y Noche: sus 2 planes → calendario solo con los días y horarios de ese plan (abre en el primer mes con lugar) → datos.
