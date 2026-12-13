@@ -5,7 +5,7 @@ Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
 
 ## Qué tiene
 - Web 3D con su marca (letrero con el marciano), juegos, cohete, banderas, combos, reservas online, panel, galería, invitación y mapa ("Cómo llegar" encima del sitio).
-- Tipos de evento con color en reservas y panel: **Cumpleaños**, **Bautismos** y **Planeta de Noche** (21 a 01 hs). Bautismo y Noche no piden datos del chico ni invitados extra (`sinNino` / `sinExtras`).
+- Tipos de evento con color en reservas y panel: **Cumpleaños**, **Bautismos | Comuniones** (sábados y domingos 12 a 16) y **Planeta de Noche** (22 a 02 hs). Bautismo y Noche no piden datos del chico ni invitados extra (`sinNino` / `sinExtras`).
 - Reservas: primero «¿Qué festejás?» (Cumple, Bautismo, Planeta de Noche). Cada opción abre una ventana encima (en celu sube desde abajo) con sus planes: nombre, qué incluye, precio, días y «Elegir este». Se cierra con la X, tocando afuera, con Esc o con el botón atrás del celu.
   - Cumple: Promo Diciembre, Plan Despegue y Despegue Plus → nombre y edad → invitados → día → horario → adicionales → resumen.
   - Bautismo y Noche: sus 2 planes → calendario solo con los días y horarios de ese plan (abre en el primer mes con lugar) → datos.
@@ -29,6 +29,15 @@ Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
 - Palabras fijas: **apagar** = no se ve pero queda guardado; **sacar/borrar** = se elimina; **probar** = aparte, sin publicar; **publicar** = en vivo.
 - Para probar reservas sin publicar: subir a una rama aparte y cargarla encima de la página en vivo desde el navegador (nunca confirmar una reserva de verdad).
 - Al terminar algo, actualizar esta hoja (sección "Estado") y avisarle a Ronaldo en una línea.
+
+## Cómo está armado planes + reservar (desde el 13/12)
+- **Una sola fuente: el panel.** Planes, precios por horario, turnos, textos y «qué incluye» se cargan en el panel y salen iguales en planes.html y reservar. En planes.html ya no hay tarjetas escritas a mano.
+- **Una sola tarjeta para todos los planes** (cumple, bautismo | comunión, noche), en planes y en la ventana de reservar: nombre · frase destacada (`*…` en la descripción) · datos clave (los ítems que empiezan con número: «4 horas», «Hasta 70 personas», «2 mozos»; si no hay horas, salen del turno) · qué incluye · días y precio (de los precios por horario del plan; feriados dentro del período del plan) · formas de pago.
+- **Formas de pago**: panel → Página de planes → «Formas de pago» (campos `pgPromoTitulo` / `pgPromoTexto`, una opción por renglón). Se ven en cada plan, en reservar y en el resumen.
+- **Cumple: personas, no niños/adultos.** Hasta lo que incluye el plan (70) sin costo; se puede subir hasta 130 (`festejos[cumple].personas` en `reservar/config.json`); si pasa, se muestran los adicionales del panel que dicen «mozo». El paso 1 pide la fecha del cumple y el calendario arranca en esa semana (queda anotada en la reserva).
+- `reservar/config.json`: `soloSusHorarios: true` (cada plan solo en sus horarios con precio; feriados si caen en su período). Títulos e intros de secciones en `festejos` (titulo/sub/intro) — eso es fijo, no del panel (incluye el horario de Noche escrito en la intro).
+- Nombres: «Bautismo | Comunión · Opción A/B», «Planeta de Noche · Cena/Finger food»; en pantalla se ven cortos (Opción A, Cena…).
+- La descripción de un plan en el panel tiene tope de **400 caracteres**.
 
 ## Dónde vive cada cosa (para Claude)
 - Se publica con GitHub Pages desde `main`, con dominio propio (archivo `CNAME`). Todo lo que se sube a `main` queda en vivo.
@@ -61,7 +70,7 @@ Actualizado el 13/12/2026.
 - 10/12: botón «Ver más» de la primera página con link `#siguiente`. Se probó una portada fija antes del 3D y Ronaldo pidió sacarla: no volver a ponerla sin que la pida.
 - 11/12: Ronaldo armó la entrada con 3 páginas propias (bloques de HTML libre) antes del 3D y sacó el loader. Botón de WhatsApp de la barra con mensaje («Hola Planeta Niños, estaba mirando la web y tengo una consulta»).
 - 13/12 (medido en la compu de Ronaldo, primera visita): 11 MB en total; la primera pantalla aparece a los ~10 s y sin loader queda blanca 3-4 s. Lo que más pesa: piezas 3D 2,9 MB, música 2,2 MB, logo 3D 1,2 MB, angelito.png 1 MB, app.js 0,8 MB, personajes ~2 MB. Pendiente lo que decida Ronaldo.
+- 13/12: **reorganizados planes y reservar** (pedido del dueño, ver «Cómo está armado planes + reservar»). Panel cargado: Promo Verano (dic-feb, $290.000, hasta 28/02), Plus $690.000 L-J / $740.000 V-D y feriados, Bautismo | Comunión Opción A (40, 1 mozo) y B (60, 2 mozos) sábados y domingos 12-16, Noche Cena/Finger 22-02 a $390.000 todos los días, formas de pago (seña o 3 cuotas con crédito pagando el 100%) en planes, reservar, pasos y preguntas. Arreglado «Elegir este» (ya no usa volver atrás del navegador). Angelito liviano (1 MB → 60 KB) en inicio y en planes de bautismos. Probado en celu y compu sin confirmar reservas.
+- Pendiente del dueño: invitación (horario de fin con turnos, acuático, logo completo, más color, versión bautismo/comunión); 3D: «Promo Diciembre» y «hasta el 31/12» → después.
 - Pendiente (fábrica, si se quiere): permitir invitados extra sin costo (hoy el panel solo tiene «precio por extra» o «no se ofrecen»).
 - Pendiente (fábrica, pedirlo al chat de demo): activar las copias automáticas para `planetaninos` (así `tema-datos.json` y `planes-datos.json` se actualizan solos cada hora).
-- Para revisar con el salón: la Promo Diciembre dice «válida hasta el 31 de diciembre», pero en el panel tiene precio en todos los horarios sin fecha de fin, así que hoy también se puede reservar en enero con ese precio.
-- Bautismos en planes usa el cohete como imagen «por ahora».
