@@ -149,11 +149,12 @@ function asisInicio() {
       h('label', { class: 'field' }, h('span', null, '¿Cuántos años cumple?'), h('input', { name: 'edad', type: 'number', required: true, min: '1', max: '18', inputmode: 'numeric', value: A.edad }))),
     h('button', { class: 'btn block' }, 'Seguir'));
   if (S.cfg.festejos) {   /* Planeta Niños: el plan ya está elegido; acá solo nombre y edad */
-    const g = h('form', { onsubmit: ev => { ev.preventDefault(); const x = Object.fromEntries(new FormData(g)); A.cumple = ''; A.nino = String(x.nino || '').trim(); A.edad = x.edad; A.ini = ''; asisInvitados(); } },
+    const g = h('form', { onsubmit: ev => { ev.preventDefault(); const x = Object.fromEntries(new FormData(g)); A.cumple = x.cumple || ''; A.nino = String(x.nino || '').trim(); A.edad = x.edad; A.ini = ''; asisInvitados(); } },
       h('div', { class: 'grid2' },
         h('label', { class: 'field' }, h('span', null, 'Nombre del cumpleañero/a'), h('input', { name: 'nino', required: true, maxlength: '60', autocomplete: 'off', value: A.nino })),
         h('label', { class: 'field' }, h('span', null, '¿Cuántos años cumple?'), h('input', { name: 'edad', type: 'number', required: true, min: '1', max: '18', inputmode: 'numeric', value: A.edad }))),
       h('button', { class: 'btn block' }, 'Seguir'));
+    g.querySelector('.grid2').after(h('label', { class: 'field' }, h('span', null, '¿Qué día es el cumple?'), h('input', { name: 'cumple', type: 'date', required: true, value: A.cumple || '' }), h('small', { class: 'muted small' }, 'Te mostramos los días disponibles desde esa fecha.')));
     return asPagina(1, planElegido(), h('h2', { class: 'asT' }, '¿Quién cumple años?'), g);
   }
   asPagina(1, h('h2', { class: 'asT' }, '¡Armemos la fiesta!'), h('p', { class: 'muted' }, 'Contanos del cumple y te mostramos los días, horarios y combos que te convienen.'), f);
@@ -163,6 +164,27 @@ function asisInicio() {
    que solo se ofrecen si el panel tiene precio por invitado extra, y se suman al total. */
 const incPlan = () => { const p = S.cfg.festejos && S.pre && S.pre.plan; return p && (p.ninos > 0 || p.adultos > 0) ? { ninos: Number(p.ninos) || 0, adultos: Number(p.adultos) || 0 } : null; };
 const extraPrecio = () => Number(S.pub && S.pub.extraPrecio) || 0;
+/* Planeta Niños: la cantidad va en personas (no importa cuántos son niños y cuántos adultos). Avisos de mozos y formas de pago salen del panel. */
+const pers = (n, a) => (Number(n) || 0) + (Number(a) || 0);
+const invTxt = () => S.cfg.festejos ? pers(A.ninos, A.adultos) + ' personas' : `${A.ninos} niños y ${A.adultos} adultos`;
+const incTxt = p => !(p && (p.ninos > 0 || p.adultos > 0)) ? '' : S.cfg.festejos ? 'Para ' + pers(p.ninos, p.adultos) + ' personas' : 'Incluye ' + [p.ninos > 0 && p.ninos + ' niños', p.adultos > 0 && p.adultos + ' adultos'].filter(Boolean).join(' y ');
+const cfgPersonas = () => { const p = S.pre && S.pre.plan, f = p && (S.cfg.festejos || []).find(x => x.clave === tipoDe(p.nombre)); return f && f.personas; };
+const avisosMozo = () => (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && /mozo/i.test(c.titulo || '')).map(c => c.titulo);
+const pagosLista = () => String(S.pub.pgPromoTexto || '').split(/\n+|\s+·\s+/).map(x => x.trim()).filter(Boolean);
+const pagosEl = () => { const l = pagosLista(); return l.length ? h('div', { class: 'pagos' }, h('b', null, S.pub.pgPromoTitulo || 'Formas de pago'), h('ul', null, l.map(x => h('li', null, x)))) : ''; };
+function asisPersonas(i, cp) {
+  const inc = pers(i.ninos, i.adultos), paso = cp.paso || 5, tope = Math.max(inc, cp.tope || inc);
+  if (A.incDe !== S.pre.plan.id) { A.incDe = S.pre.plan.id; A.ninos = i.ninos; A.adultos = i.adultos; }
+  const tot = pers(A.ninos, A.adultos), poner = t => { t = Math.max(1, Math.min(tope, t)); A.ninos = Math.min(i.ninos, t); A.adultos = t - A.ninos; asisInvitados(); };
+  const avisos = avisosMozo();
+  asPagina(2, atrasBtn('Volver', asisInicio), h('h2', { class: 'asT' }, `¿Cuántas personas van a festejar con ${A.nino || 'el cumpleañero'}?`),
+    h('p', { class: 'muted' }, `Tu plan es para ${inc} personas, entre niños y adultos. No se cobra por persona extra.`),
+    h('div', { class: 'cnts' }, h('div', { class: 'cnt' }, h('span', null, 'Personas'),
+      h('button', { type: 'button', 'aria-label': 'Menos', disabled: tot <= 1, onclick: () => poner(tot - paso) }, '−'), h('b', null, tot),
+      h('button', { type: 'button', 'aria-label': 'Más', disabled: tot >= tope, onclick: () => poner(tot + paso) }, '+'))),
+    tot > inc ? h('div', { class: 'card notas', style: 'margin:.2rem 0 1rem' }, h('b', null, `Son más de ${inc}: se suman mozos`), avisos.length ? h('ul', null, avisos.map(t => h('li', null, t))) : '') : '',
+    h('button', { class: 'btn block', onclick: () => asisDias() }, 'Ver días y precios'));
+}
 const extrasAsis = () => { const i = incPlan(); return i ? { ninos: Math.max(0, A.ninos - i.ninos), adultos: Math.max(0, A.adultos - i.adultos) } : { ninos: 0, adultos: 0 }; };
 const montoExtrasAsis = () => { const e = extrasAsis(); return (e.ninos + e.adultos) * extraPrecio(); };
 function asisInvitadosPlan(i) {
@@ -179,7 +201,7 @@ function asisInvitadosPlan(i) {
     h('button', { class: 'btn block', onclick: () => asisDias() }, 'Ver días y precios'));
 }
 function asisInvitados() {
-  { const i = incPlan(); if (i) return asisInvitadosPlan(i); }
+  { const i = incPlan(); if (i) { const cp = cfgPersonas(); return cp ? asisPersonas(i, cp) : asisInvitadosPlan(i); } }
   const num = k => h('div', { class: 'cnt' }, h('span', null, k === 'ninos' ? 'Niños' : 'Adultos'),
     h('button', { type: 'button', 'aria-label': 'Menos', onclick: () => { A[k] = Math.max(0, A[k] - 5); asisInvitados(); } }, '−'), h('b', null, A[k]),
     h('button', { type: 'button', 'aria-label': 'Más', onclick: () => { A[k] = Math.min(200, A[k] + 5); asisInvitados(); } }, '+'));
@@ -206,7 +228,7 @@ async function asisDias() {
   };
   const prev = A.ini > hoy, next = !lim || masDias(A.ini, 7) <= lim;
   asPagina(3, atrasBtn('Cambiar invitados', asisInvitados), h('h2', { class: 'asT' }, 'Elegí el día'),
-    h('p', { class: 'muted small' }, `${A.ninos} niños y ${A.adultos} adultos · En verde agua, los días más económicos`),
+    h('p', { class: 'muted small' }, `${invTxt()} · En verde agua, los días más económicos`),
     h('div', { class: 'dias' }, info.map(card)),
     h('div', { class: 'semnav' }, prev ? h('button', { type: 'button', class: 'btn line', onclick: () => { const p = masDias(A.ini, -7); A.ini = p < hoy ? hoy : p; asisDias(); } }, '‹ 7 días antes') : h('span'), next ? h('button', { type: 'button', class: 'btn line', onclick: () => { A.ini = masDias(A.ini, 7); asisDias(); } }, '7 días después ›') : ''));
   if (next) masDias(A.ini, 7) && dispMes(mesDe(masDias(A.ini, 13))).catch(() => {});
@@ -246,7 +268,7 @@ function asisCombo() {
   go.onclick = () => { if (!A.plan) return; S.slot = A.slot; S.fecha = A.fecha; S.pre = { plan: A.plan, turno: A.slot.turnoId }; S.plan = null; formulario(); };
   if (S.cfg.festejos) {   /* Planeta Niños: el plan ya está elegido; este paso muestra los adicionales */
     const notas = (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && !ad.some(a => (c.titulo || '').startsWith(a.nombre))).map(c => c.titulo).filter(Boolean);
-    asPagina(5, atrasBtn('Cambiar el horario', asisHorarios), h('h2', { class: 'asT' }, 'Adicionales'), h('p', { class: 'muted small' }, `${flarga(A.fecha)} · ${franja(s)} · ${A.ninos} niños y ${A.adultos} adultos`),
+    asPagina(5, atrasBtn('Cambiar el horario', asisHorarios), h('h2', { class: 'asT' }, 'Adicionales'), h('p', { class: 'muted small' }, `${flarga(A.fecha)} · ${franja(s)} · ${invTxt()}`),
       planElegido(A.plan),
       ad.length ? [h('h3', { class: 'sub' }, 'Sumá experiencias'), h('div', { class: 'adcs' }, ad.map(chip))] : '',
       notas.length ? h('div', { class: 'card notas' }, h('b', null, 'A tener en cuenta'), h('ul', null, notas.map(t => h('li', null, t)))) : '',
@@ -291,7 +313,8 @@ function diasDePlan(p) {
   let fp = fer.length ? Math.max(...fer.map(t => valePlan(p, t.id).precio)) : null;
   const fin = m.find(x => String(x.dias).split(',').includes('6'));   /* feriados al precio del fin de semana: se suman a esa línea */
   if (fp != null && fin && fin.precio === fp) { fin.txt += ' y feriados'; fp = null; }
-  return { grupos: m, feriado: fp, sena: (act[0] || ts[0]) ? valePlan(p, (act[0] || ts[0]).id).sena : 0 };
+  const t0 = act[0] || ts[0], mins = t0 ? (x => x <= 0 ? x + 1440 : x)((+t0.fin.slice(0, 2) * 60 + +t0.fin.slice(3, 5)) - (+t0.inicio.slice(0, 2) * 60 + +t0.inicio.slice(3, 5))) : 0;
+  return { horas: mins ? (mins % 60 ? (mins / 60).toLocaleString('es-AR') : mins / 60) + ' horas' : '', grupos: m, feriado: fp, sena: (act[0] || ts[0]) ? valePlan(p, (act[0] || ts[0]).id).sena : 0 };
 }
 const partes = p => { const it = String(p.descripcion || '').split(' · ').map(x => x.trim()).filter(Boolean); return { tag: (it.find(x => x.charAt(0) === '*') || '').slice(1).trim(), inc: it.filter(x => x.charAt(0) !== '*') }; };
 const nomCorto = p => String(p.nombre).replace(/^Planeta de Noche\s*·\s*/i, '');
@@ -317,12 +340,15 @@ function abrirPlanes(f, abridor) {
   cerrarPlanes(true);
   const cerrar = () => cerrarPlanes(false), tit = 'fz-t-' + f.clave;
   const plan = p => { const pt = partes(p), d = diasDePlan(p);
+    const dato = x => /\b(horas?|personas|asistentes|invitados|mozos?)\b/i.test(x), datos = pt.inc.filter(dato), inc = pt.inc.filter(x => !dato(x));
+    if (d.horas && !datos.some(x => /horas?\b/i.test(x))) datos.unshift(d.horas);
     return h('article', { class: 'fzp' }, h('h3', null, nomCorto(p)), pt.tag ? h('p', { class: 'fzp-tag' }, pt.tag) : '',
-      pt.inc.length ? [h('h4', null, 'Qué incluye'), h('ul', { class: 'fzp-inc' }, pt.inc.map(x => h('li', null, x)))] : '',
+      datos.length ? h('div', { class: 'fzp-datos' }, datos.map(x => h('span', null, x))) : '',
+      inc.length ? [h('h4', null, 'Qué incluye'), h('ul', { class: 'fzp-inc' }, inc.map(x => h('li', null, x)))] : '',
       h('h4', null, 'Días y precio'), h('div', { class: 'fzp-dias' }, d.grupos.map(g => h('div', { class: 'fzp-d' }, h('div', null, h('b', null, g.txt), h('small', null, g.horas.join(' · ') + ' hs')), h('strong', null, money(g.precio)))),
         d.feriado != null ? h('div', { class: 'fzp-d' }, h('div', null, h('b', null, 'Feriados')), h('strong', null, money(d.feriado))) : ''),
-      d.sena > 0 ? h('p', { class: 'muted small', style: 'margin:.6rem 0 0' }, 'Reservás la fecha con una seña de ' + money(d.sena) + '.') : '',
-      h('button', { type: 'button', class: 'btn block', style: 'margin-top:.9rem', onclick: () => { cerrarPlanes(false, () => elegirPlan(p)); } }, 'Elegir este'));
+      pagosLista().length ? pagosEl() : d.sena > 0 ? h('p', { class: 'muted small', style: 'margin:.6rem 0 0' }, 'Reservás la fecha con una seña de ' + money(d.sena) + '.') : '',
+      h('button', { type: 'button', class: 'btn block', style: 'margin-top:.9rem', onclick: () => { if (FZ) FZ.conHist = false; try { if (history.state && history.state.fz) history.replaceState(null, ''); } catch (e) {} cerrarPlanes(true); elegirPlan(p); } }, 'Elegir este'));
   };
   const el = h('div', { class: 'fz-bg', onclick: ev => { if (ev.target === ev.currentTarget) cerrar(); } },
     h('div', { class: 'fz', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': tit },
@@ -365,7 +391,7 @@ function formulario(error) {
   const act = () => {
     const c00 = cur(), ex = extrasMonto(), c0 = c00 && ex > 0 ? { ...c00, precio: c00.precio + ex, sena: senaDe(c00, c00.precio + ex) } : c00, dsc = Number(S.plan && S.plan.descTotal) || 0, conDesc = !!(c0 && tieneP && dsc > 0), tot = conDesc && S.pagoTotal ? Math.round(c0.precio * (100 - dsc) / 100) : null;
     const c = tot != null ? { ...c0, precio: tot, sena: tot } : c0;
-    incluyeEl.textContent = S.plan && (S.plan.ninos > 0 || S.plan.adultos > 0) ? 'Incluye ' + [S.plan.ninos > 0 && S.plan.ninos + ' niños', S.plan.adultos > 0 && S.plan.adultos + ' adultos'].filter(Boolean).join(' y ') : ''; incluyeEl.hidden = !incluyeEl.textContent;
+    incluyeEl.textContent = incTxt(S.plan); incluyeEl.hidden = !incluyeEl.textContent;
     modoBox.hidden = !conDesc; if (conDesc) { modoBox.querySelector('.m-sena').textContent = 'Reservar con seña de ' + money(c0.sena); modoBox.querySelector('.m-total').textContent = 'Pagar todo ahora: ' + money(Math.round(c0.precio * (100 - dsc) / 100)) + ' (' + dsc + '% OFF)'; }
     totEl.textContent = c ? (tot != null ? 'Total ' + money(c.precio) + ' · ' + dsc + '% OFF por pago total (antes ' + money(c0.precio) + ')' : 'Total ' + money(c.precio) + (c.sena > 0 ? ' · Seña ' + money(c.sena) : ' · Sin seña')) : 'Elegí un plan para ver el precio'; if (c && ex > 0) totEl.textContent += ' · incluye ' + money(ex) + ' de invitados extra';
     const sn = c ? c.sena : 0; payBox.hidden = !(sn > 0 && metodos.length); payBox.querySelector('.lbl').textContent = (tot != null ? 'Cómo querés pagar los ' : 'Cómo querés pagar la seña de ') + money(sn);
@@ -390,9 +416,9 @@ function formulario(error) {
     h('div', { class: 'hp', 'aria-hidden': 'true' }, h('input', { name: 'xr_cmp', type: 'text', tabindex: '-1', autocomplete: 'off', readonly: 'readonly', 'data-lpignore': 'true', 'data-1p-ignore': 'true' })),
     error ? h('div', { class: 'err' }, error) : '', goBtn,
     h('button', { type: 'button', class: 'btn line block', style: 'margin-top:.6rem', onclick: () => S.asis ? asisCombo() : calendario() }, 'Volver'));
-  const resumen = h('div', { class: 'resumen' }, h('b', null, flarga(S.fecha)), (S.asis && A.hora ? fiestaTxt(A.hora) : franja(s)) + (s.etiqueta ? ' · ' + s.etiqueta : ''), totEl);
+  const resumen = h('div', { class: 'resumen' }, h('b', null, flarga(S.fecha)), (S.asis && A.hora ? fiestaTxt(A.hora) : franja(s)) + (s.etiqueta ? ' · ' + s.etiqueta : ''), totEl, S.cfg.festejos ? pagosEl() : '');
   const adRes = S.asis && A.adic.length ? h('div', { class: 'resumen adres' }, h('b', null, 'Adicionales'), A.adic.map(a => h('div', null, a.nombre + ' · ' + money(a.precio))), h('div', { class: 'muted small' }, 'Total con adicionales ' + money((S.plan ? S.plan.precio : 0) + totalAdic()) + '. Quedan anotados en tu reserva.')) : '';
-  if (S.asis) asPagina(6, atrasBtn(S.cfg.festejos ? 'Cambiar adicionales' : 'Cambiar combo o adicionales', asisCombo), h('h2', { class: 'asT' }, 'Resumen de tu reserva'), A.nino ? h('p', { class: 'muted' }, `Cumple de ${A.nino}${A.edad ? ' · ' + A.edad + ' años' : ''} · ${A.ninos} niños y ${A.adultos} adultos`) : '', resumen, adRes, f);
+  if (S.asis) asPagina(6, atrasBtn(S.cfg.festejos ? 'Cambiar adicionales' : 'Cambiar combo o adicionales', asisCombo), h('h2', { class: 'asT' }, 'Resumen de tu reserva'), A.nino ? h('p', { class: 'muted' }, `Cumple de ${A.nino}${A.edad ? ' · ' + A.edad + ' años' : ''} · ${invTxt()}`) : '', resumen, adRes, f);
   else pagina(3, h('button', { type: 'button', class: 'atras', onclick: () => calendario() }, h('span', { class: 'ar' }, '‹'), 'Cambiar día u horario'), h('h2', { class: 't' }, 'Tus datos'), resumen, f);
   act();
   window.scrollTo(0, 0);
@@ -400,7 +426,7 @@ function formulario(error) {
 async function enviar(f) {
   const b = $('#go'), x = Object.fromEntries(new FormData(f)); { const hp = String(x.xr_cmp || '').trim().toLowerCase(); if (hp && Object.keys(x).some((k) => k !== 'xr_cmp' && String(x[k] || '').trim().toLowerCase() === hp)) x.xr_cmp = ''; } b.disabled = true; b.textContent = 'Reservando…';
   try {
-    const r = await llamar('reservar', { turnoId: S.slot.turnoId, fecha: S.fecha, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas || (S.asis && S.cfg.festejos ? A.ninos + A.adultos : undefined), nota: [x.horaInicio ? `Hora de inicio: ${x.horaInicio} (${fiestaTxt(x.horaInicio)}).` : '', S.asis ? [A.adic.length ? 'Adicionales: ' + A.adic.map(a => a.nombre + ' (' + money(a.precio) + ')').join(', ') + '.' : '', `Invitados aprox.: ${A.ninos} niños y ${A.adultos} adultos.`].filter(Boolean).join(' ') : '', x.nota || ''].filter(Boolean).join(' ').slice(0, 400), ninoNombre: x.ninoNombre || (S.asis ? A.nino : undefined), ninoEdad: x.ninoEdad || (S.asis ? A.edad : undefined), sinNino: !x.ninoNombre && !x.ninoEdad && !!((S.cfg.tipos || []).find(t => t.clave === tipoDe(S.slot && S.slot.etiqueta)) || {}).sinNino, ninosExtra: x.ninosExtra, adultosExtra: x.adultosExtra, metodo: x.metodo || 'transferencia', planId: S.plan ? S.plan.id : undefined, pagoTotal: S.plan && S.pagoTotal && Number(S.plan.descTotal) > 0 ? true : undefined, web: x.xr_cmp }, true);
+    const r = await llamar('reservar', { turnoId: S.slot.turnoId, fecha: S.fecha, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas || (S.asis && S.cfg.festejos ? A.ninos + A.adultos : undefined), nota: [x.horaInicio ? `Hora de inicio: ${x.horaInicio} (${fiestaTxt(x.horaInicio)}).` : '', S.asis ? [A.adic.length ? 'Adicionales: ' + A.adic.map(a => a.nombre + ' (' + money(a.precio) + ')').join(', ') + '.' : '', A.cumple ? `Fecha del cumple: ${flarga(A.cumple)}.` : '', `Invitados aprox.: ${invTxt()}.`].filter(Boolean).join(' ') : '', x.nota || ''].filter(Boolean).join(' ').slice(0, 400), ninoNombre: x.ninoNombre || (S.asis ? A.nino : undefined), ninoEdad: x.ninoEdad || (S.asis ? A.edad : undefined), sinNino: !x.ninoNombre && !x.ninoEdad && !!((S.cfg.tipos || []).find(t => t.clave === tipoDe(S.slot && S.slot.etiqueta)) || {}).sinNino, ninosExtra: x.ninosExtra, adultosExtra: x.adultosExtra, metodo: x.metodo || 'transferencia', planId: S.plan ? S.plan.id : undefined, pagoTotal: S.plan && S.pagoTotal && Number(S.plan.descTotal) > 0 ? true : undefined, web: x.xr_cmp }, true);
     history.replaceState(null, '', '?reserva=' + r.id); resultado(r, true);
   } catch (e) {
     if (e.codigo === 'PLAN_INVALIDO') { S.plan = null; S.pub = await llamar('config').catch(() => S.pub); return formulario(e.message); }

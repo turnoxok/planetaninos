@@ -9,8 +9,8 @@
   },
   {
    "clave": "bautismo",
-   "patron": "bautism",
-   "nombre": "Bautismos",
+   "patron": "bautism|comuni",
+   "nombre": "Bautismos | Comuniones",
    "color": "#6fb6e0",
    "sinNino": true,
    "sinExtras": true

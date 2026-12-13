@@ -166,3 +166,10 @@ html.fz-on,html.fz-on body{overflow:hidden}
 
 /* Planeta Niños: sin la barra flotante de WhatsApp / Cómo llegar en reservas */
 .pn-bar{display:none!important}
+/* Planeta Niños: datos clave del plan (horas · personas · mozos) y formas de pago (salen del panel) */
+.fzp-datos{display:flex;flex-wrap:wrap;gap:.4rem;margin:.7rem 0 .1rem}
+.fzp-datos span{padding:.32rem .7rem;border-radius:999px;background:var(--brand);color:var(--brand-ink,#10240a);font-weight:800;font-size:.8rem}
+.pagos{margin:.8rem 0 0;padding:.75rem .9rem;border-radius:14px;background:rgba(0,0,0,.14);border:1px solid var(--line)}
+.pagos b{display:block;font-size:.85rem;margin-bottom:.35rem}
+.pagos ul{margin:0;padding-left:1.1rem;display:grid;gap:.35rem;font-size:.88rem;line-height:1.4}
+.resumen .pagos{margin-top:.7rem}

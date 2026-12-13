@@ -10,8 +10,8 @@
   },
   {
    "clave": "bautismo",
-   "patron": "bautism",
-   "nombre": "Bautismos",
+   "patron": "bautism|comuni",
+   "nombre": "Bautismos | Comuniones",
    "color": "#6fb6e0",
    "sinNino": true
   },
@@ -35,17 +35,23 @@
     "^plan despegue$",
     "plus"
    ],
-   "asistente": true
+   "asistente": true,
+   "intro": "Cumpleaños infantiles con todo resuelto.",
+   "personas": {
+    "tope": 130,
+    "paso": 5
+   }
   },
   {
    "clave": "bautismo",
-   "titulo": "Bautismo",
-   "sub": "Un festejo en familia",
+   "titulo": "Bautismos | Comuniones",
+   "sub": "Su primer gran día",
    "icono": "🕊️",
    "orden": [
-    "40",
-    "60"
-   ]
+    "opci[oó]n a|40",
+    "opci[oó]n b|60"
+   ],
+   "intro": "Su primer gran día, para compartir en familia sin preocuparse por la organización."
   },
   {
    "clave": "noche",
@@ -55,7 +61,8 @@
    "orden": [
     "cena",
     "finger"
-   ]
+   ],
+   "intro": "Un espacio exclusivo para compartir, celebrar y disfrutar de tus noches especiales."
   }
  ],
  "incluye": {
@@ -72,12 +79,20 @@
    40
   ],
   "PLbau40": [
-   10,
-   30
+   0,
+   40
   ],
   "PLbau60": [
-   10,
+   0,
+   60
+  ],
+  "PLnocheCena": [
+   0,
    50
+  ],
+  "PLnocheFinger": [
+   0,
+   70
   ]
  }
 }

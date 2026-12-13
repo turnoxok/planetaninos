@@ -1022,14 +1022,14 @@ const CAMPOS_PG = [
   ['Arriba de todo', [['pgEtiqueta', 'Etiqueta chica'], ['pgTitulo', 'Título (las *palabras entre asteriscos* salen resaltadas)'], ['pgBajada', 'Bajada', 1]]],
   ['Planes', [['pgDestacado', 'Cartel del plan del medio (vacío = sin cartel)'], ['pgBotonPlan', 'Texto del botón de cada plan']]],
   ['Cambiar de plan', [['pgCanjeTitulo', 'Título'], ['pgCanjeTexto', 'Explicación', 1]]],
-  ['Promo (aparece sola si un horario tiene «promo» en su nombre)', [['pgPromoPill', 'Cartelito'], ['pgPromoTitulo', 'Título'], ['pgPromoTexto', 'Texto', 1], ['pgPromoBoton', 'Texto del botón']]],
+  ['Formas de pago (se ven en cada plan, en la página de planes y en reservar)', [['pgPromoTitulo', 'Título (ej: Formas de pago)'], ['pgPromoTexto', 'Opciones: una por renglón', 1]]],
   ['Títulos de las secciones', [['pgIncluyeTitulo', 'Fotos y detalle: título'], ['pgIncluyeSub', 'Fotos y detalle: bajada'], ['pgAdicionalesTitulo', 'Adicionales: título'], ['pgPasosTitulo', 'Pasos: título'], ['pgPasosSub', 'Pasos: bajada', 1], ['pgFaqTitulo', 'Preguntas: título']]],
   ['Final de la página', [['pgCtaTexto', 'Frase', 1], ['pgCtaBoton', 'Botón de disponibilidad'], ['pgCtaWhatsapp', 'Botón de WhatsApp'], ['pgNota', 'Nota al pie (después van el nombre y la dirección)']]]
 ];
 const BLOQUES_PG = [
   ['incluido', 'Incluido en todos los combos', 'Frases cortas que aparecen arriba, en etiquetas.', ['titulo']],
   ['detalle', 'Fotos y detalle del festejo', 'Tarjetas con foto, título y texto.', ['etiqueta', 'titulo', 'texto', 'imagen']],
-  ['adicionales', 'Adicionales que se pueden sumar', 'Etiquetas con lo que se puede agregar.', ['titulo']],
+  ['adicionales', 'Adicionales que se pueden sumar', 'Etiquetas con lo que se puede agregar. Las que dicen «mozo» también aparecen en reservar cuando un cumple pasa de las personas del plan.', ['titulo']],
   ['pasos', 'Pasos para reservar', 'Los pasos que ve quien reserva.', ['titulo', 'texto']],
   ['faq', 'Preguntas frecuentes', 'Pregunta y respuesta.', ['titulo', 'texto']],
   ['galeria', 'Galería de fotos', 'Las fotos de la página Galería: foto, título y descripción. Si no cargás ninguna, se muestran las de ejemplo.', ['titulo', 'texto', 'imagen']]
