@@ -75,6 +75,9 @@
     background:#5bc8ff;color:#0f2a4a;font:800 11px/1 'Montserrat','Baloo 2',system-ui,sans-serif;padding:5px 9px;border-radius:999px;box-shadow:0 4px 10px -4px rgba(0,0,0,.45);animation:cartSalta 1.6s ease-in-out infinite}
   .hs .cart:after{content:'';position:absolute;left:50%;bottom:-4px;width:8px;height:8px;background:#5bc8ff;transform:translateX(-50%) rotate(45deg);border-radius:1px}
   .hs .cart.listo{display:none}
+  .hs-hora .cart{top:auto;bottom:0;transform:translate(-50%,62%);animation-name:cartSaltaB}
+  .hs-hora .cart:after{bottom:auto;top:-4px}
+  @keyframes cartSaltaB{0%,100%{transform:translate(-50%,62%)}50%{transform:translate(-50%,80%)}}
   @keyframes cartSalta{0%,100%{transform:translate(-50%,-62%)}50%{transform:translate(-50%,-80%)}}
   @media (prefers-reduced-motion:reduce){.hs .mq rect,.hs .cart{animation:none}}
   .fhint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;background:rgba(var(--t-223d1e-rgb,34,61,30),.82);color:#fff;font-weight:700;font-size:calc(var(--u)*38);padding:calc(var(--u)*16) calc(var(--u)*30);border-radius:999px;white-space:nowrap;font-family:'Montserrat',sans-serif}
@@ -716,7 +719,7 @@
 
   /* zonas para editar: borde celeste punteado que corre + cartelito («Editá el nombre»…) que se va cuando lo editan */
   (function () {
-    var CART = { 'hs-foto': 'Subí la foto', 'hs-nombre': 'Editá el nombre', 'hs-edad': 'Editá los años', 'hs-fecha': 'Elegí la fecha', 'hs-hora': 'Elegí la hora' };
+    var CART = { 'hs-foto': 'Subí la foto', 'hs-nombre': 'Editá el nombre', 'hs-edad': 'Editá los años', 'hs-fecha': 'Elegí el día', 'hs-hora': 'Elegí la hora' };
     var NS = 'http://www.w3.org/2000/svg';
     document.querySelectorAll('.hs').forEach(function (h) {
       var k = Object.keys(CART).filter(function (c) { return h.classList.contains(c); })[0]; if (!k) return;
