@@ -226,11 +226,11 @@ const barraSalon = id => salonColor(id) ? 'border-left:5px solid ' + salonColor(
 const salonDe = id => (S.salones.find(s => s.id === id) || {}).nombre || '';
 
 const ACTIVAR = /[?&]activar=1/.test(location.search); if (ACTIVAR && !(window.TEMA && TEMA.demoId && !TEMA.cliente)) S.view = 'web';   /* en la demo se abre siempre en el inicio (ahí está «Mi web» destacado) */
-const VISTAS = { inicio: ['Inicio', vInicio], agenda: ['Agenda', vAgenda], reservas: ['Reservas', vReservas], caja: ['Caja', vCaja], turnos: ['Planes', vTurnos], cumples: ['Cumples', vCumples], web: ['Mi web', vWeb], ajustes: ['Ajustes', vAjustes] };
+const VISTAS = { inicio: ['Inicio', vInicio], agenda: ['Agenda', vAgenda], reservas: ['Reservas', vReservas], caja: ['Caja', vCaja], turnos: ['Planes', vTurnos], cumples: ['Cumples', vCumples], web: ['Mi web', vWeb], ajustes: ['Ajustes', vAjustes], invitaciones: ['Invitaciones', vInvitaciones] };
 function render() {
   if (S.user && S.user.rol === 'encargada') return renderEncargada();
   const main = h('main', { class: 'wrap', id: 'vista' });
-  const visibles = Object.entries(VISTAS);
+  const visibles = Object.entries(VISTAS).filter(([k]) => k !== 'invitaciones');   // Invitaciones se abre desde el inicio, sin pestaña abajo
   const tabs = h('nav', { class: 'tabs' + (visibles.length > 6 ? ' tabs7' : '') }, visibles.map(([k, [t]]) => h('button', { class: S.view === k ? 'on' : '', onclick: () => { S.view = k; render(); } }, svg(IC[k]), t)));
   $app().replaceChildren(
     volverBtn(),
@@ -790,6 +790,34 @@ async function vAjustes(main) {
   main.replaceChildren(h('div', { class: 'bar' }, h('h2', null, 'Ajustes')), h('div', { class: 'card' }, app), f, h('h3', { class: 'sec' }, 'Encargada'), bloqueEncargada(), h('h3', { class: 'sec' }, 'Seguridad'), h('div', { class: 'card' }, h('p', { class: 'muted small' }, 'Tu usuario es tu mail: ' + S.user.email + '. Para cambiarlo alcanza con tu clave actual.'), ce, h('h4', { style: 'margin:1.2rem 0 .4rem' }, 'Cambiar clave'), cf));
 }
 
+/* ───── INVITACIONES (Planeta Niños): créditos de invitaciones con IA (solo lectura, los carga tuweeb) + link a la invitación ───── */
+async function vInvitaciones(main) {
+  cargando(main);
+  const link = new URL('../invitacion.html', location.href).href;
+  const pedir = n => 'https://wa.me/' + WA_TUWEEB + '?text=' + encodeURIComponent('Hola! Soy de ' + (S.pub.nombre || 'Planeta Niños') + '. Quiero sumar créditos de invitaciones con IA.' + (n != null ? ' Me quedan ' + n + '.' : ''));
+  let d = null, err = '';
+  try { d = await llamar('admin.invIASaldo', {}); } catch (e) { if (e.codigo === 'NO_AUTORIZADO') return salir(true); err = e.message; }
+  if (S.view !== 'invitaciones') return;
+  const fd = f => { const x = new Date(f); return isNaN(x) ? String(f || '') : x.toLocaleString('es-AR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); };
+  const hist = d && d.historial && d.historial.length ? h('div', { class: 'list' }, d.historial.map(m => h('div', { class: 'item static' },
+    h('div', { class: 'when' }, fd(m.fecha)),
+    h('div', { class: 'main' }, h('b', null, m.tipo === 'carga' ? 'Créditos cargados' : 'Invitación con IA' + (m.tematica ? ' · ' + m.tematica : '')), h('span', { class: 'muted small' }, (m.codigo ? 'Reserva ' + m.codigo + ' · ' : '') + 'quedaron ' + m.saldo)),
+    h('b', { class: m.cant > 0 ? 'pos' : 'neg' }, (m.cant > 0 ? '+' : '') + m.cant)))) : h('p', { class: 'muted small' }, 'Todavía no hay movimientos.');
+  const saldo = d ? d.saldo || 0 : null;
+  main.replaceChildren(
+    h('div', { class: 'bar' }, h('h2', null, 'Invitaciones con IA')),
+    err ? h('p', { class: 'empty' }, err) : h('div', { class: 'card', style: 'text-align:center' },
+      h('div', { style: 'font-size:3rem;font-weight:800;line-height:1' }, String(saldo)),
+      h('p', { class: 'muted', style: 'margin:.3rem 0 0' }, saldo === 1 ? 'crédito disponible' : 'créditos disponibles'),
+      h('p', { class: 'muted small', style: 'margin:.6rem 0 0' }, (d.hechas || 0) + ' invitaciones con IA hechas' + (d.enCurso ? ' · ' + d.enCurso + ' haciéndose ahora' : '')),
+      saldo === 0 ? h('p', { class: 'small', style: 'margin:.8rem 0 0;font-weight:700' }, 'Te quedaste sin créditos: los padres pueden seguir haciendo la invitación de siempre, pero no la temática con IA. Para sumar, hablá con tuweeb.') : '',
+      h('a', { class: 'btn block', style: 'margin-top:1rem;text-align:center', href: pedir(saldo), target: '_blank', rel: 'noopener' }, 'Pedir más créditos por WhatsApp')),
+    h('div', { class: 'card', style: 'margin-top:1rem' },
+      h('p', { class: 'small', style: 'margin:0 0 .6rem' }, 'Cada invitación con temática gasta 1 crédito. Sin temática es gratis. Los padres la arman con el código de su reserva (tiene que estar confirmada); el link también está en el detalle de cada reserva.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn line', href: link, target: '_blank', rel: 'noopener' }, 'Ver la invitación ↗'), h('button', { class: 'btn soft', type: 'button', onclick: () => { navigator.clipboard && navigator.clipboard.writeText(link); toast('Link copiado', 'ok'); } }, 'Copiar link'))),
+    h('h3', { class: 'sec' }, 'Movimientos'), d ? hist : '');
+}
+
 /* ───── INICIO: botonera de 3 columnas (reemplaza la barra de abajo en el celular) ───── */
 const ICX = {
   cumples: '<path d="M4 21h16M5 21v-6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v6"/><path d="M5 17c1.6 1.2 3.2 1.2 4.7 0s3.1-1.2 4.6 0 3.1 1.2 4.7 0"/><path d="M12 13V9M12 6.5c-.9-.9-.9-2 0-3.5.9 1.5.9 2.6 0 3.5z"/>',
@@ -797,14 +825,14 @@ const ICX = {
   verweb: '<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   invitacion: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M3 8l9 6 9-6"/>'
 };
-Object.assign(IC, ICX);
+Object.assign(IC, ICX); IC.invitaciones = ICX.invitacion;
 function vInicio(main) {
   const hora = new Date().getHours(), saludo = hora < 12 ? '¡Buen día!' : hora < 20 ? '¡Buenas tardes!' : '¡Buenas noches!';
   const fecha = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' });
   const T = [
     ['agenda', 'Agenda', 'Tus fechas'], ['reservas', 'Reservas', 'Ver y cargar'], ['caja', 'Caja', 'Ingresos y gastos'],
     ['turnos', 'Planes', 'Combos y horarios'], ['cumples', 'Cumples que vuelven', 'Avisos para volver'], ['web', 'Mi web', esDemo() ? 'Mirá cuánto sale tu web' : 'Tu plan'],
-    ['ajustes', 'Ajustes', 'Datos y clave'], ['verweb', 'Ver mi web', 'Se abre aparte', '../'], ['invitacion', 'Invitaciones', 'Para compartir', '../invitacion.html']
+    ['ajustes', 'Ajustes', 'Datos y clave'], ['verweb', 'Ver mi web', 'Se abre aparte', '../'], ['invitaciones', 'Invitaciones', 'Créditos IA y link']
   ];
   if (esDemo()) T.unshift(T.splice(T.findIndex(x => x[0] === 'web'), 1)[0]);   /* demo: «Mi web» primero y destacado, para ver los precios */
   const tile = ([k, t, s, href]) => {
