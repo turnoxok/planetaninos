@@ -152,17 +152,41 @@ function asisInicio() {
       h('label', { class: 'field' }, h('span', null, '¿Cuántos años cumple?'), h('input', { name: 'edad', type: 'number', required: true, min: '1', max: '18', inputmode: 'numeric', value: A.edad }))),
     h('button', { class: 'btn block' }, 'Seguir'));
   if (S.cfg.festejos) {   /* Planeta Niños: el plan ya está elegido; acá solo nombre y edad */
-    const g = h('form', { onsubmit: ev => { ev.preventDefault(); const x = Object.fromEntries(new FormData(g)); A.cumple = x.cumple || ''; A.nino = String(x.nino || '').trim(); A.edad = x.edad; A.ini = ''; asisInvitados(); } },
+    const g = h('form', { onsubmit: ev => { ev.preventDefault(); const x = Object.fromEntries(new FormData(g)); if (!x.cumple) { const c = $('.calc', g); c.classList.remove('shake'); void c.offsetWidth; c.classList.add('shake'); $('.calc-err', g).hidden = false; return; } A.cumple = x.cumple || ''; A.nino = String(x.nino || '').trim(); A.edad = x.edad; A.ini = ''; asisInvitados(); } },
       h('div', { class: 'grid2' },
         h('label', { class: 'field' }, h('span', null, 'Nombre del cumpleañero/a'), h('input', { name: 'nino', required: true, maxlength: '60', autocomplete: 'off', value: A.nino })),
         h('label', { class: 'field' }, h('span', null, '¿Cuántos años cumple?'), h('input', { name: 'edad', type: 'number', required: true, min: '1', max: '18', inputmode: 'numeric', value: A.edad }))),
       h('button', { class: 'btn block' }, 'Seguir'));
-    g.querySelector('.grid2').after(h('label', { class: 'field' }, h('span', null, '¿Qué día es el cumple?'), h('input', { name: 'cumple', type: 'date', required: true, value: A.cumple || '' }), h('small', { class: 'muted small' }, 'Te mostramos los días disponibles desde esa fecha.')));
+    g.querySelector('.grid2').after(h('div', { class: 'field' }, h('span', null, '¿Qué día es el cumple?'), calCumple(A.cumple, () => { $('.calc-err', g).hidden = true; }), h('p', { class: 'calc-err err', hidden: true }, 'Elegí el día del cumple en el calendario.'), h('small', { class: 'muted small' }, 'Te mostramos los días disponibles desde esa fecha.')));
     return asPagina(1, planElegido(), h('h2', { class: 'asT' }, '¿Quién cumple años?'), g);
   }
   asPagina(1, h('h2', { class: 'asT' }, '¡Armemos la fiesta!'), h('p', { class: 'muted' }, 'Contanos del cumple y te mostramos los días, horarios y combos que te convienen.'), f);
 }
 
+/* Planeta Niños: calendario propio para la fecha del cumple (el del navegador se veía muy básico). Desde hoy hasta 12 meses. */
+function calCumple(valor, alElegir) {
+  const MS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+  const hoy = isoDe(new Date()), h0 = new Date(), tope = isoDe(new Date(h0.getFullYear() + 1, h0.getMonth(), h0.getDate()));
+  let sel = valor || '', ver = (sel || hoy).slice(0, 7);
+  const inp = h('input', { type: 'hidden', name: 'cumple', value: sel }), box = h('div', { class: 'calc' }), txt = h('div', { class: 'calc-sel' });
+  const largo = f => { const t = flarga(f); return t.charAt(0).toUpperCase() + t.slice(1); };
+  const pintar = () => {
+    const [y, m] = ver.split('-').map(Number), first = new Date(y, m - 1, 1), off = (first.getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
+    const prev = ver > hoy.slice(0, 7), next = ver < tope.slice(0, 7), mover = k => { const d = new Date(y, m - 1 + k, 1); ver = isoDe(d).slice(0, 7); pintar(); };
+    const celdas = [];
+    for (let i = 0; i < off; i++) celdas.push(h('i'));
+    for (let d = 1; d <= n; d++) { const f = `${y}-${pad(m)}-${pad(d)}`, no = f < hoy || f > tope;
+      celdas.push(h('button', { type: 'button', class: 'calc-d' + (f === sel ? ' on' : '') + (f === hoy ? ' hoy' : ''), disabled: no, 'aria-pressed': f === sel ? 'true' : 'false', 'aria-label': largo(f),
+        onclick: () => { sel = f; inp.value = f; pintar(); if (alElegir) alElegir(f); } }, String(d))); }
+    box.replaceChildren(
+      h('div', { class: 'calc-h' }, h('button', { type: 'button', class: 'calc-n', disabled: !prev, 'aria-label': 'Mes anterior', onclick: () => mover(-1) }, '‹'), h('b', null, MS[m - 1] + ' ' + y), h('button', { type: 'button', class: 'calc-n', disabled: !next, 'aria-label': 'Mes siguiente', onclick: () => mover(1) }, '›')),
+      h('div', { class: 'calc-w' }, ['LU', 'MA', 'MI', 'JU', 'VI', 'SÁ', 'DO'].map(x => h('span', null, x))),
+      h('div', { class: 'calc-g' }, celdas));
+    txt.textContent = sel ? '🎂 ' + largo(sel) : '';
+  };
+  pintar();
+  return h('div', null, inp, box, txt);
+}
 /* Plan con cantidad fija (niños y adultos cargados en el panel): la reserva arranca en lo que incluye el plan; pasar de ahí son invitados extra,
    que solo se ofrecen si el panel tiene precio por invitado extra, y se suman al total. */
 const incPlan = () => { const p = S.cfg.festejos && S.pre && S.pre.plan; return p && (p.ninos > 0 || p.adultos > 0) ? { ninos: Number(p.ninos) || 0, adultos: Number(p.adultos) || 0 } : null; };

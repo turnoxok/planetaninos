@@ -198,3 +198,21 @@ html.fz-on,html.fz-on body{overflow:hidden}
 .mas-pers{margin:.6rem 0 1rem;font-size:.8rem;line-height:1.45;color:var(--mute)}
 .mas-pers b{color:var(--ink)}
 .mas-pers ul{margin:.25rem 0 0;padding-left:1.1rem}
+/* Planeta Niños: calendario de la fecha del cumple, con el estilo de las tarjetas */
+.calc{margin-top:.35rem;padding:.8rem .8rem .9rem;border-radius:20px;background:#fff;color:#1e3a19;box-shadow:0 10px 24px -14px rgba(0,0,0,.55)}
+.calc.shake{animation:calcShake .4s}
+@keyframes calcShake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.calc-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem}
+.calc-h b{font-size:1.05rem;font-weight:800;text-transform:capitalize}
+.calc-n{width:38px;height:38px;border-radius:50%;border:0;background:#eef5e3;color:#2f5a22;font:800 1.3rem/1 var(--font);cursor:pointer}
+.calc-n:disabled{opacity:.3;cursor:default}
+.calc-w,.calc-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.calc-w span{font-size:.66rem;font-weight:800;letter-spacing:.06em;color:#6d7d66;padding:.2rem 0}
+.calc-d{aspect-ratio:1;max-height:46px;border:0;border-radius:12px;background:none;color:#1e3a19;font:700 .95rem var(--font);cursor:pointer}
+.calc-d:hover:not(:disabled){background:#eef5e3}
+.calc-d.hoy{box-shadow:inset 0 0 0 2px #b1c74d}
+.calc-d.on{background:var(--brand);color:var(--brand-ink);box-shadow:0 6px 14px -6px rgba(0,0,0,.4)}
+.calc-d:disabled{color:#c4ccc0;cursor:default}
+.calc-sel{margin-top:.5rem;font-weight:800;font-size:.92rem;color:var(--ink)}
+.calc-sel:empty{display:none}
+.calc-err{margin:.4rem 0 0}
