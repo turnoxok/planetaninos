@@ -1017,13 +1017,28 @@
         var t = (performance.now() - s0) / 1000;
         if (t >= DUR) { try { rec.requestData(); } catch (e) {} rec.stop(); vidEnd(); return; }
         btn.textContent = 'Grabando ' + Math.round(t / DUR * 100) + '%';
-        cx.clearRect(0, 0, VW, VH); draw(cx, VW / W, t); requestAnimationFrame(tick);
+        cx.clearRect(0, 0, VW, VH); drawVid(cx, VW / W, t); requestAnimationFrame(tick);
       }
     });
   }
 
   /* Video cuadro por cuadro (WebCodecs + MP4): cada imagen se dibuja y se codifica con su tiempo exacto, así el video dura siempre 13 s
      y sale completo aunque el celular sea lento (grabar en vivo se cortaba). Si el navegador no puede, se usa la grabación en vivo. */
+  /* Primer cuadro del video = portada: la invitación completa (con foto y datos), achicada al centro sobre su fondo desenfocado.
+     WhatsApp usa ese cuadro de vista previa y recorta arriba y abajo; así se ve entera, con el logo. Dura un solo cuadro. */
+  var PORT = null;
+  function drawVid(c, k, t) {
+    if (t > .04) { draw(c, k, t); return; }
+    var w = Math.round(W * k), h = Math.round(H * k);
+    if (!PORT || PORT.width !== w) { PORT = document.createElement('canvas'); PORT.width = w; PORT.height = h; }
+    var px = PORT.getContext('2d'); px.clearRect(0, 0, w, h); draw(px, k, 99);
+    c.save(); try { c.filter = 'blur(' + Math.round(24 * k) + 'px) brightness(.72)'; } catch (e) {}
+    c.drawImage(PORT, -w * .08, -h * .08, w * 1.16, h * 1.16); c.restore(); try { c.filter = 'none'; } catch (e) {}
+    var s = .7, pw = w * s, ph = h * s, x = (w - pw) / 2, y = (h - ph) / 2;
+    c.save(); c.shadowColor = 'rgba(0,0,0,.55)'; c.shadowBlur = 40 * k; c.shadowOffsetY = 14 * k;
+    var r = 36 * k; c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + pw, y, x + pw, y + ph, r); c.arcTo(x + pw, y + ph, x, y + ph, r); c.arcTo(x, y + ph, x, y, r); c.arcTo(x, y, x + pw, y, r); c.closePath();
+    c.fillStyle = '#fff'; c.fill(); c.shadowColor = 'transparent'; c.clip(); c.drawImage(PORT, x, y, pw, ph); c.restore();
+  }
   function cargarScript(src) { return new Promise(function (ok, no) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); }
   function adts(buf) {      // parte el audio AAC en cuadros
     var u = new Uint8Array(buf), i = 0, out = [], sr = [96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000], info = null;
@@ -1082,7 +1097,7 @@
         if (i >= N) return enc.flush().then(function () { if (err) throw err; mux.finalize(); return new Blob([target.buffer], { type: 'video/mp4' }); });
         var t = i / FPS;
         return irA(t).then(function () {
-          cx.clearRect(0, 0, VW, VH); draw(cx, VW / W, t);
+          cx.clearRect(0, 0, VW, VH); drawVid(cx, VW / W, t);
           var fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
           enc.encode(fr, { keyFrame: i % 48 === 0 }); fr.close(); i++;
           if (i % 4 === 0) btn.textContent = 'Armando ' + Math.round(i / N * 100) + '%';
@@ -1102,7 +1117,7 @@
             var t = md.mediaTime;
             if (t > last + .002) {
               try {
-                cx.clearRect(0, 0, VW, VH); draw(cx, VW / W, t);
+                cx.clearRect(0, 0, VW, VH); drawVid(cx, VW / W, t);
                 var fr = new VideoFrame(cv, { timestamp: Math.round(t * 1e6), duration: Math.round(1e6 / FPS) });
                 enc.encode(fr, { keyFrame: cuadros % 60 === 0 }); fr.close(); cuadros++; last = t;
               } catch (e) { terminado = true; clearTimeout(tope); return no(e); }
@@ -1124,7 +1139,7 @@
           if (i >= N2) return Promise.resolve();
           var t = i / FPS;
           return irA(t).then(function () {
-            cx.clearRect(0, 0, VW, VH); draw(cx, VW / W, t);
+            cx.clearRect(0, 0, VW, VH); drawVid(cx, VW / W, t);
             var fr = new VideoFrame(cv, { timestamp: Math.round(i * 1e6 / FPS), duration: Math.round(1e6 / FPS) });
             enc.encode(fr, { keyFrame: i % 48 === 0 }); fr.close(); i++;
             if (i % 4 === 0) btn.textContent = 'Armando ' + Math.round(i / N2 * 100) + '%';
