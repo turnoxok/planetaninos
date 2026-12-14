@@ -224,6 +224,7 @@
           <div class="ia-idea" id="iaIdea" hidden>
             <p><b>Tu idea:</b> <span id="iaIdeaTxt"></span></p>
             <button type="button" class="ia-big" id="iaGen">GENERAR MI INVITACIÓN</button>
+            <small class="ia-rt" id="iaGenTxt" hidden></small>
             <button type="button" class="ia-link" id="iaOtraTem">Cambiar la temática</button>
           </div>
           <div class="ia-res" id="iaRes" hidden>
@@ -981,7 +982,7 @@
       }).catch(function (e) { trabado(false); dice(e.message, true); if (!MSGS.length) solo(USADO ? 'iaRes' : 'iaTemF'); if (USADO) resultado(); });
     }
     function responder(t) { t = String(t || '').trim(); if (!t) { dice('Elegí una opción o escribila.', true); return; } MSGS.push({ de: 'yo', texto: t }); preguntar(); }
-    function mostrarIdea(c) { solo('iaIdea'); $('iaIdeaTxt').textContent = c || TEMA; ver('iaOtraTem', true); }
+    function mostrarIdea(c) { solo('iaIdea'); $('iaIdeaTxt').textContent = c || TEMA; ver('iaOtraTem', true); var q = quedan(); ver('iaGenTxt', USADO); $('iaGenTxt').textContent = 'Usa 1 reintento gratuito (te ' + (q === 1 ? 'queda 1' : 'quedan ' + q) + ')'; }
     function empezarCharla() { var t = ($('iaTem').value || '').trim(); if (t.length < 2) { dice('Escribí una temática (ej. princesas, fútbol).', true); return; } TEMA = t; MSGS = []; preguntar(); }
     function pedirTema(modo) { MODO = modo; MSGS = []; $('iaTem').value = ''; solo('iaTemF'); dice(modo === 'idea' ? 'Contanos la nueva temática. La nueva imagen usa un reintento gratis.' : 'Escribí la temática y te hacemos unas preguntas cortas.'); $('iaTem').focus(); }
     /* generar */
