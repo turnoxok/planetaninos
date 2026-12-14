@@ -163,6 +163,19 @@
   .ia .ia-f button{flex:none;min-width:0;padding:11px 16px;font-size:.92rem;background:#7b3fe4!important;border-color:#7b3fe4!important;color:#fff!important;box-shadow:none!important}
   .ia-m{font-size:.85rem;font-weight:600;margin-top:8px;min-height:1em;line-height:1.35}
   .ia-m.err{color:#ffd0d8}
+  .ia-chat,.ia-idea,.ia-res{margin-top:12px}
+  .ia-chat[hidden],.ia-idea[hidden],.ia-res[hidden]{display:none}
+  .ia-n{display:block;font-size:.72rem;opacity:.7;text-transform:uppercase;letter-spacing:.08em}
+  .ia-q{font-weight:700;font-size:1rem;line-height:1.35;margin:4px 0 10px}
+  .ia-ops{display:flex;flex-direction:column;gap:8px}
+  .ia .ia-ops button{width:100%;text-align:left;padding:11px 14px;font-size:.92rem;font-weight:700;line-height:1.3;border-radius:14px;background:rgba(255,255,255,.12)!important;border:1.5px solid rgba(255,255,255,.3)!important;color:#fff!important;box-shadow:none!important;white-space:normal}
+  .ia .ia-ops button:hover{background:rgba(255,255,255,.22)!important}
+  .ia-idea p{margin:0 0 10px;line-height:1.45;font-size:.95rem;background:rgba(255,255,255,.1);border-radius:14px;padding:12px}
+  .ia .ia-big{display:block;width:100%;padding:14px;font-size:1rem;font-weight:800;letter-spacing:.02em;background:#25b34a!important;border-color:#25b34a!important;color:#fff!important;border-radius:999px}
+  .ia .ia-sec{display:block;width:100%;margin-top:10px;padding:12px;font-size:.92rem;font-weight:800;background:#7b3fe4!important;border-color:#7b3fe4!important;color:#fff!important;border-radius:999px;box-shadow:none!important}
+  .ia .ia-link{display:block;margin:10px auto 0;background:none!important;border:0!important;box-shadow:none!important;color:#fff!important;text-decoration:underline;font-size:.88rem;padding:6px;width:auto;min-width:0}
+  .ia-rt{display:block;text-align:center;font-size:.8rem;opacity:.85;margin-top:6px}
+  .ia button:disabled{opacity:.5}
   .ia-esp{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:20px;background:rgba(40,16,90,.82);color:#fff;border-radius:inherit;font-family:'Montserrat',system-ui,sans-serif}
   .ia-esp[hidden]{display:none}
   .ia-esp b{font-size:1.05rem}
@@ -200,7 +213,24 @@
           <b class="ia-t">✨ Invitación con temática</b>
           <small class="ia-s">Con el código de tu reserva se completan solos los datos. Si elegís una temática, la creamos con IA.</small>
           <div class="ia-f"><input id="iaCod" placeholder="Código de tu reserva" autocomplete="off" autocapitalize="characters" maxlength="40" /><button type="button" id="iaCargar">Cargar</button></div>
-          <div class="ia-f" id="iaTemF" hidden><input id="iaTem" placeholder="Temática (ej. princesas, fútbol)" maxlength="60" autocomplete="off" /><button type="button" id="iaCrear">Crear con IA</button></div>
+          <div class="ia-f" id="iaTemF" hidden><input id="iaTem" placeholder="Temática (ej. princesas, fútbol)" maxlength="60" autocomplete="off" /><button type="button" id="iaCrear">Seguir</button></div>
+          <div class="ia-chat" id="iaChat" hidden>
+            <small class="ia-n" id="iaN"></small>
+            <p class="ia-q" id="iaQ"></p>
+            <div class="ia-ops" id="iaOps"></div>
+            <div class="ia-f"><input id="iaLibre" placeholder="O escribilo con tus palabras" maxlength="200" autocomplete="off" /><button type="button" id="iaEnviar">Enviar</button></div>
+          </div>
+          <div class="ia-idea" id="iaIdea" hidden>
+            <p><b>Tu idea:</b> <span id="iaIdeaTxt"></span></p>
+            <button type="button" class="ia-big" id="iaGen">GENERAR MI INVITACIÓN</button>
+            <button type="button" class="ia-link" id="iaOtraTem">Cambiar la temática</button>
+          </div>
+          <div class="ia-res" id="iaRes" hidden>
+            <button type="button" class="ia-big" id="iaOk">Aceptar</button>
+            <button type="button" class="ia-sec" id="iaRe">VOLVER A GENERAR GRATIS</button>
+            <small class="ia-rt" id="iaReTxt"></small>
+            <button type="button" class="ia-link" id="iaCambiar">Cambiar la idea</button>
+          </div>
           <div class="ia-m" id="iaMsg" role="status"></div>
         </div>
         <div class="btns wa-row">
@@ -890,7 +920,9 @@
     el.addEventListener('input', function () { el.dataset.tocado = '1'; });
     el.addEventListener('blur', function () { hs.classList.remove('edit'); if (!el.value.trim()) { el.value = ej; delete el.dataset.tocado; rerender(); } });
   });
-  /* Invitación con temática (IA): el código de la reserva completa los datos; con temática, la fábrica crea el fondo (1 crédito). Sin temática: gratis, como siempre. */
+  /* Invitación con temática (IA). Código de reserva → se completan los datos (gratis). Con temática: asistente de hasta 3 preguntas (invIAChat)
+     → «Tu idea» → GENERAR MI INVITACIÓN (invIAEmpezar, 1 crédito al salir bien) → Aceptar / VOLVER A GENERAR GRATIS (reintento:true) / Cambiar la idea.
+     Los reintentos gratis los cuenta la fábrica (reintentos.quedan). Sin temática: la invitación de siempre, gratis. */
   (function () {
     var API = null, CL = '';
     var cfgP = fetch('./reservar/config.json').then(function (r) { return r.json(); }).then(function (c) { API = c.api; CL = c.cliente || ''; });
@@ -900,11 +932,14 @@
         var u = post ? API : API + '?' + new URLSearchParams(o);
         return fetch(u, post ? { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(o) } : {});
       }).then(function (r) { return r.json(); }).then(function (j) {
-        if (!j || !j.ok) { var e = new Error((j && j.mensaje) || 'No se pudo conectar. Probá de nuevo.'); e.codigo = j && j.error; throw e; }
+        if (!j || !j.ok) { var e = new Error((j && j.mensaje) || 'No se pudo conectar. Probá de nuevo.'); e.codigo = (j && j.error) || ''; throw e; }
         return j.data || {};
-      }, function (e) { if (e && e.codigo !== undefined) throw e; throw new Error(e && e.message && !/fetch|network/i.test(e.message) ? e.message : 'No hay conexión. Probá de nuevo.'); });
+      }, function (e) { if (e && e.codigo !== undefined) throw e; throw new Error('No hay conexión. Probá de nuevo.'); });
     }
-    var COD = '', timer = null, t0 = 0;
+    /* estado: COD (código cargado), TEMA (temática de la charla), MSGS (charla), USADO (ya tiene imagen), REIN (reintentos), MODO ('nueva' | 'reintento' | 'idea') */
+    var COD = '', TEMA = '', MSGS = [], USADO = false, REIN = null, MODO = 'nueva', timer = null, t0 = 0;
+    function ver(id, si) { $(id).hidden = !si; }
+    function solo(id) { ['iaTemF', 'iaChat', 'iaIdea', 'iaRes'].forEach(function (k) { ver(k, k === id); }); }
     function dice(t, mal) { var m = $('iaMsg'); m.textContent = t || ''; m.className = 'ia-m' + (mal ? ' err' : ''); }
     function poner(id, v) { var el = $(id); if (v == null || v === '') return; el.value = v; el.dataset.tocado = '1'; var ct = el.parentNode.querySelector('.cart'); if (ct) ct.classList.add('listo'); }
     function fechaISO(f) { f = String(f || ''); var m = f.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0]; m = f.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2) : ''; }
@@ -917,46 +952,78 @@
       if (a && b) { $('hora').dataset.mano = '1'; ponerHora(a + '-' + b); var ch = document.querySelector('.hs-hora .cart'); if (ch) ch.classList.add('listo'); }
       horarios(); rerender();
     }
-    function ponerFondo(b64) {
-      if (!b64) return;
-      FONDO_IMG.src = /^data:/.test(b64) ? b64 : 'data:image/png;base64,' + b64;
-    }
+    function ponerFondo(b64) { if (b64) FONDO_IMG.src = /^data:/.test(b64) ? b64 : 'data:image/png;base64,' + b64; }
+    function quedan() { return REIN ? Number(REIN.quedan) || 0 : 0; }
+    function trabado(si) { ['iaCargar', 'iaCrear', 'iaEnviar', 'iaGen', 'iaOk', 'iaRe', 'iaCambiar', 'iaOtraTem'].forEach(function (k) { $(k).disabled = si; }); $('iaOps').querySelectorAll('button').forEach(function (b) { b.disabled = si; }); }
     function esperando(si) {
-      $('iaEsp').hidden = !si; $('iaCrear').disabled = si; $('iaCargar').disabled = si;
-      clearInterval(esperando.b);
+      $('iaEsp').hidden = !si; trabado(si); clearInterval(esperando.b);
       if (si) { t0 = Date.now(); var bar = $('iaBar'); bar.style.width = '3%'; esperando.b = setInterval(function () { bar.style.width = Math.min(95, 3 + (Date.now() - t0) / 500) + '%'; }, 900); }
     }
-    function mirar() {
+    /* con la imagen hecha: Aceptar / volver a generar gratis / cambiar la idea */
+    function resultado() {
+      solo('iaRes'); var q = quedan();
+      ver('iaRe', q > 0); ver('iaCambiar', q > 0);
+      $('iaReTxt').textContent = q > 0 ? (q === 1 ? 'Te queda 1 reintento gratuito' : 'Te quedan ' + q + ' reintentos gratuitos') : 'Ya utilizaste tus reintentos gratuitos para esta invitación';
+    }
+    function aceptar() { solo(''); dice('¡Lista! Revisá los datos y enviala por WhatsApp.'); var b = document.querySelector('.wa-row'); if (b) b.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    /* asistente */
+    function preguntar() {
+      trabado(true); dice(MSGS.length ? 'Pensando…' : 'Armando tu idea…');
+      ir('invIAChat', { codigo: COD, tematica: TEMA, mensajes: MSGS }, true).then(function (d) {
+        trabado(false); dice('');
+        if (d.tipo === 'listo') { mostrarIdea(d.concepto); return; }
+        MSGS.push({ de: 'ia', texto: d.pregunta || '' });
+        solo('iaChat'); $('iaN').textContent = 'Pregunta ' + (d.preguntas || 1) + ' de 3'; $('iaQ').textContent = d.pregunta || '';
+        var ops = $('iaOps'); ops.innerHTML = '';
+        (d.opciones || []).forEach(function (t) { var b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = function () { responder(t); }; ops.appendChild(b); });
+        $('iaLibre').value = '';
+      }).catch(function (e) { trabado(false); dice(e.message, true); if (!MSGS.length) solo(USADO ? 'iaRes' : 'iaTemF'); if (USADO) resultado(); });
+    }
+    function responder(t) { t = String(t || '').trim(); if (!t) { dice('Elegí una opción o escribila.', true); return; } MSGS.push({ de: 'yo', texto: t }); preguntar(); }
+    function mostrarIdea(c) { solo('iaIdea'); $('iaIdeaTxt').textContent = c || TEMA; ver('iaOtraTem', true); }
+    function empezarCharla() { var t = ($('iaTem').value || '').trim(); if (t.length < 2) { dice('Escribí una temática (ej. princesas, fútbol).', true); return; } TEMA = t; MSGS = []; preguntar(); }
+    function pedirTema(modo) { MODO = modo; MSGS = []; $('iaTem').value = ''; solo('iaTemF'); dice(modo === 'idea' ? 'Contanos la nueva temática. La nueva imagen usa un reintento gratis.' : 'Escribí la temática y te hacemos unas preguntas cortas.'); $('iaTem').focus(); }
+    /* generar */
+    function generar(reintento) {
+      dice(''); esperando(true);
+      var d = { codigo: COD }; if (TEMA) d.tematica = TEMA; if (reintento) d.reintento = true;
+      ir('invIAEmpezar', d, true).then(function () { mirar(reintento); }).catch(function (e) { esperando(false); dice(e.message, true); if (USADO) resultado(); });
+    }
+    function mirar(reintento) {
       clearTimeout(timer);
       timer = setTimeout(function () {
         ir('invIAEstado', { codigo: COD }).then(function (d) {
-          if (d.estado === 'lista') { esperando(false); ponerFondo(d.fondo); $('iaTemF').hidden = true; dice('¡Lista! Revisá los datos y enviala por WhatsApp.'); }
-          else if (d.estado === 'fallo') { esperando(false); dice(d.mensaje || 'Esa temática no se pudo hacer. Probá con otra.', true); }
-          else mirar();
-        }).catch(function () { mirar(); });
+          if (d.estado === 'lista') { esperando(false); USADO = true; if (d.reintentos) REIN = d.reintentos; if (d.tematica) TEMA = d.tematica; ponerFondo(d.fondo); resultado(); dice('¡Mirá cómo quedó! Si te gusta, tocá «Aceptar».'); }
+          else if (d.estado === 'fallo') { esperando(false); if (d.reintentos) REIN = d.reintentos; dice(d.mensaje || 'No se pudo hacer. Probá de nuevo.', true); if (USADO) resultado(); else mostrarIdea($('iaIdeaTxt').textContent); }
+          else mirar(reintento);
+        }).catch(function () { mirar(reintento); });
       }, 4500);
     }
     function cargar() {
       var c = ($('iaCod').value || '').trim(); if (!c) { dice('Escribí el código de tu reserva.', true); return; }
-      $('iaCargar').disabled = true; dice('Buscando tu reserva…');
+      $('iaCargar').disabled = true; dice('Buscando tu reserva…'); solo('');
       ir('invIARevisar', { codigo: c }).then(function (d) {
-        $('iaCargar').disabled = false; COD = c; completar(d.reserva);
-        if (d.fondo) { ponerFondo(d.fondo); $('iaTemF').hidden = true; dice('Esta es la invitación que ya creaste. Podés enviarla de nuevo.'); return; }
-        if (d.motivo === 'en_proceso') { $('iaTemF').hidden = true; esperando(true); mirar(); return; }
-        if (d.puede) { $('iaTemF').hidden = false; dice('¡Listo, cargamos tus datos! Si querés, escribí una temática y tocá «Crear con IA».'); }
-        else { $('iaTemF').hidden = true; dice((d.mensaje || 'Cargamos tus datos.') + ' Podés usar la invitación de siempre.', !!d.mensaje); }
+        $('iaCargar').disabled = false; COD = d.codigo || c; completar(d.reserva); REIN = d.reintentos || null; TEMA = d.tematicaChat || d.tematica || ''; MSGS = [];
+        if (d.motivo === 'en_proceso') { USADO = !!d.fondo; esperando(true); mirar(); return; }
+        if (d.fondo) { USADO = true; ponerFondo(d.fondo); resultado(); dice('Esta es la invitación que ya creaste. Podés aceptarla o probar otra versión.'); return; }
+        USADO = false;
+        if (d.puede) {
+          if (d.concepto && TEMA) { mostrarIdea(d.concepto); dice('¡Listo, cargamos tus datos! Ya tenías una idea armada.'); }
+          else { solo('iaTemF'); dice('¡Listo, cargamos tus datos! Si querés una invitación con temática, escribila y tocá «Seguir».'); }
+        } else dice((d.mensaje || 'Cargamos tus datos.') + ' Podés usar la invitación de siempre.', !!d.mensaje);
       }).catch(function (e) { $('iaCargar').disabled = false; dice(e.message, true); });
-    }
-    function crear() {
-      var t = ($('iaTem').value || '').trim(); if (!t) { dice('Escribí una temática (ej. princesas, fútbol).', true); return; }
-      dice(''); esperando(true);
-      ir('invIAEmpezar', { codigo: COD, tematica: t }, true).then(function () { mirar(); })
-        .catch(function (e) { esperando(false); dice(e.message, true); });
     }
     $('iaCargar').addEventListener('click', cargar);
     $('iaCod').addEventListener('keydown', function (e) { if (e.key === 'Enter') cargar(); });
-    $('iaCrear').addEventListener('click', crear);
-    $('iaTem').addEventListener('keydown', function (e) { if (e.key === 'Enter') crear(); });
+    $('iaCrear').addEventListener('click', empezarCharla);
+    $('iaTem').addEventListener('keydown', function (e) { if (e.key === 'Enter') empezarCharla(); });
+    $('iaEnviar').addEventListener('click', function () { responder($('iaLibre').value); });
+    $('iaLibre').addEventListener('keydown', function (e) { if (e.key === 'Enter') responder($('iaLibre').value); });
+    $('iaGen').addEventListener('click', function () { generar(USADO); });
+    $('iaOtraTem').addEventListener('click', function () { pedirTema(USADO ? 'idea' : 'nueva'); });
+    $('iaOk').addEventListener('click', aceptar);
+    $('iaRe').addEventListener('click', function () { if (quedan() > 0) generar(true); });
+    $('iaCambiar').addEventListener('click', function () { if (quedan() > 0) pedirTema('idea'); });
     var q = new URLSearchParams(location.search).get('codigo'); if (q) { $('iaCod').value = q; cargar(); }
   })();
   function slug() { return (state().nombre || 'invitacion').toLowerCase().replace(/[^a-z0-9áéíóúñü]+/gi, '-').replace(/^-|-$/g, '') || 'invitacion'; }
