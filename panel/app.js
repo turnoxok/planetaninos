@@ -379,7 +379,10 @@ function nuevaReserva(pre) {
   const st = { fecha: pre.fecha || hoy(), turnoId: pre.turnoId || '', slots: [], planes: [] };
   const planSel = h('select', { name: 'planId' }), planBox = h('span', { class: 'field', hidden: true }, h('span', { style: 'display:block;font-size:.82rem;color:var(--mute);font-weight:600;margin-bottom:.25rem' }, 'Plan'), planSel);
   const slotsEl = h('div', { class: 'slotbtns' }), fi = inp('fecha', { type: 'date', required: true, value: st.fecha }), tot = inp('total', { type: 'number', placeholder: 'Precio del turno' }), sen = inp('sena', { type: 'number', placeholder: 'Seña' });
-  const ninoBox = h('div', { class: 'grid2', hidden: true }, campo('Cumpleañero/a', inp('ninoNombre', { placeholder: 'Nombre del chico/a', maxlength: 60 })), campo('Cumple (años)', inp('ninoEdad', { type: 'number', min: 1, max: 99, placeholder: 'Ej. 6' })));
+  const nn = inp('ninoNombre', { placeholder: 'Nombre del chico/a', maxlength: 60 }), ne = inp('ninoEdad', { type: 'number', min: 1, max: 99, placeholder: 'Ej. 6' }), nf = inp('cumpleFecha', { type: 'date' });
+  /* Planeta Niños: mismos datos que la reserva de la web (cumpleañero, edad y fecha del cumple; la fecha queda en la nota igual que en la web) */
+  const ninoBox = h('div', { hidden: true }, h('div', { class: 'grid2' }, campo('Cumpleañero/a', nn), campo('Cumple (años)', ne)), campo('Fecha del cumple', nf));
+  const verNino = () => { const c = esCumplePlan(plan()); ninoBox.hidden = !c; nn.required = c; ne.required = c; };
   const plan = () => st.planes.find(x => x.id === planSel.value) || null;
   let TU = S.turnos || [];
   const T = id => TU.find(t => t.id === id) || {};
@@ -393,7 +396,7 @@ function nuevaReserva(pre) {
   const ponerPrecio = () => { const p = plan(), s = st.slots.find(x => x.turnoId === st.turnoId); if (!s) return; if (p) { const pr = precioDe(p, s); tot.value = pr; sen.value = calcSena(p, pr); } else { tot.value = s.precio; sen.value = s.sena; } };
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); if (st.planes.length && !planSel.value) { toast('Elegí un plan', 'err'); return; } if (!st.turnoId) { toast('Elegí un horario', 'err'); return; } const x = datos(f); accion($('button.btn.block', f), async () => {
     const cum = esCumplePlan(plan());
-    const r = await api('admin.crearReserva', { fecha: x.fecha, turnoId: st.turnoId, planId: st.planes.length ? x.planId : undefined, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: x.nota, total: x.total, sena: x.sena, ninoNombre: cum ? x.ninoNombre : undefined, ninoEdad: cum ? x.ninoEdad : undefined, pago: Number(x.pagoMonto) ? { monto: x.pagoMonto, metodo: x.pagoMetodo } : undefined });
+    const r = await api('admin.crearReserva', { fecha: x.fecha, turnoId: st.turnoId, planId: st.planes.length ? x.planId : undefined, nombre: x.nombre, telefono: x.telefono, email: x.email, personas: x.personas, nota: [cum && x.cumpleFecha ? `Fecha del cumple: ${flarga(x.cumpleFecha)}.` : '', x.nota || ''].filter(Boolean).join(' ').slice(0, 400), total: x.total, sena: x.sena, ninoNombre: cum ? x.ninoNombre : undefined, ninoEdad: cum ? x.ninoEdad : undefined, pago: Number(x.pagoMonto) ? { monto: x.pagoMonto, metodo: x.pagoMetodo } : undefined });
     toast('Reserva guardada', 'ok'); S.mes = mesDe(x.fecha); cerrar(); render(); detalle(r.reserva.id); }); } },
     campo('Fecha', fi), planBox, h('span', { class: 'field' }, h('span', { style: 'display:block;font-size:.82rem;color:var(--mute);font-weight:600' }, 'Horario'), slotsEl), ninoBox,
     campo('Nombre', inp('nombre', { required: true, placeholder: 'Quién reserva (mamá, papá…)' })), h('div', { class: 'grid2' }, campo('Teléfono', inp('telefono', { type: 'tel' })), campo('Mail (opcional)', inp('email', { type: 'email' }))),
@@ -412,10 +415,10 @@ function nuevaReserva(pre) {
     const ok = st.planes.filter(p => st.slots.some(s => vale(p, s))), prev = planSel.value;
     planSel.replaceChildren(h('option', { value: '' }, ok.length ? 'Elegí un plan…' : 'Ningún plan tiene horario libre ese día'), ...ok.map(p => h('option', { value: p.id }, p.nombre)));
     planSel.value = ok.some(p => p.id === prev) ? prev : '';
-    ninoBox.hidden = !esCumplePlan(plan());
+    verNino();
   };
   const cargar = async () => { const yo = st.fecha = fi.value; slotsEl.replaceChildren(h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })); try { const ag = await api('admin.agenda', { mes: mesDe(yo) }); if (yo !== fi.value) return; st.slots = (ag.dias[yo] || []).filter(s => s.estado === 'libre'); opciones(); pintar(); } catch (e) { if (yo === fi.value) slotsEl.replaceChildren(e.message); } };
-  planSel.addEventListener('change', () => { ninoBox.hidden = !esCumplePlan(plan()); pintar(); });
+  planSel.addEventListener('change', () => { verNino(); pintar(); });
   const fresco = a => pcFresco(a + '|{}', a).catch(() => api(a));   // planes y horarios recién leídos (no los guardados en el celu, que pueden ser viejos)
   Promise.all([fresco('admin.planes'), fresco('admin.turnos')]).then(([l, tu]) => { if (tu && tu.length) TU = tu; st.planes = l.filter(p => p.activo); if (!st.planes.length) return pintar(); planBox.hidden = false; tot.placeholder = 'Lo define el plan'; opciones(); pintar(); }).catch(() => {});
   fi.addEventListener('change', cargar); cargar(); sheet('Nueva reserva', f);
