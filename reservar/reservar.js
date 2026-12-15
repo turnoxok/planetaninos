@@ -60,6 +60,7 @@ async function iniciar() {
 
 /* ───── 1. calendario y horarios ───── */
 async function calendario() {
+  if (S.cfg.festejos && !S.asis) return fechasPlan();   /* Planeta Niños: bautismo y noche también eligen primero su fecha y ven solo ese día y los 7 siguientes */
   pagina(1, h('h2', { class: 't' }, 'Elegí el día'), h('p', { class: 'empty' }, h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })));
   let d; try { const P = window.__pre, pj = P && P.mes === S.mes && !S.usoPre && P.disp ? (S.usoPre = 1, await P.disp) : null; d = S.disp = pj && pj.ok ? pj.data : await dispMes(S.mes); } catch (e) { return pagina(1, h('div', { class: 'err' }, e.message)); }
   const [y, m] = S.mes.split('-').map(Number), n = new Date(y, m, 0).getDate(), off = (new Date(y, m - 1, 1).getDay() + 6) % 7;
@@ -75,6 +76,36 @@ async function calendario() {
     h('div', { class: 'cal' }, cel), hayLugar ? h('p', { class: 'muted small', style: 'margin:.6rem 0' }, 'Los días con borde de color tienen lugar. Podés reservar hasta ' + nomMes(fin) + '.') : h('div', { class: 'card', style: 'margin:.8rem 0' }, h('b', null, 'Todavía no hay horarios disponibles en ' + nomMes(S.mes) + '.'), h('p', { class: 'muted small', style: 'margin:.3rem 0 .7rem' }, S.mes < fin ? 'Probá con el mes siguiente' + (wsp ? ' o escribinos y te ayudamos a encontrar fecha.' : '.') : 'Escribinos y te ayudamos a encontrar fecha.'), wsp ? h('a', { class: 'btn soft sm', href: wsp, target: '_blank', rel: 'noopener' }, 'Escribinos por WhatsApp') : ''), cont);
   if (S.mes < fin) dispMes(sumMes(S.mes, 1)).catch(() => {}); if (S.mes > ini) dispMes(sumMes(S.mes, -1)).catch(() => {});
   if (S.fecha && mesDe(S.fecha) === S.mes) horarios();
+}
+/* Planeta Niños (bautismo | comunión y noche): «¿Qué fecha tenés pensada?» → ese día y los 7 siguientes con sus horarios.
+   Sin moverse mes a mes, así no se ve la agenda de todo el año (igual que en cumple). */
+async function fechasPlan() {
+  if (!S.desde) {
+    const sig = h('button', { type: 'button', class: 'btn block', disabled: !S.desdeTmp, onclick: () => { if (S.desdeTmp) { S.desde = S.desdeTmp; fechasPlan(); } } }, 'Ver horarios');
+    return pagina(1, h('h2', { class: 't' }, '¿Qué fecha tenés pensada?'), avisoPre(), h('p', { class: 'muted small' }, 'Elegila y te mostramos los horarios de ese día y de los 7 siguientes.'),
+      calCumple(S.desdeTmp || '', f => { S.desdeTmp = f; sig.disabled = false; }, '📅'), h('div', { style: 'margin-top:1rem' }, sig));
+  }
+  pagina(1, h('h2', { class: 't' }, 'Elegí el día'), h('p', { class: 'empty' }, h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })));
+  const hoy = isoDe(new Date()), ini = S.desde > hoy ? S.desde : hoy, dias = [0, 1, 2, 3, 4, 5, 6, 7].map(i => masDias(ini, i)), meses = [...new Set(dias.map(mesDe))];
+  const D = {}; let hoyS = '', hasta = '';
+  try { (await Promise.all(meses.map(m => dispMes(m)))).forEach(x => { Object.assign(D, x.dias); hoyS = x.hoy; hasta = x.hasta; }); } catch (e) { return pagina(1, h('div', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: () => fechasPlan() }, 'Reintentar')); }
+  S.disp = { dias: D, hoy: hoyS, hasta: hasta };
+  const pl = S.pre && S.pre.plan, pr = x => { const v = pl && pl.precios && pl.precios[x.turnoId]; return v != null && v !== '' ? Number(v) : Number(pl && pl.precio) || Number(x.precio) || 0; };
+  const info = dias.map(f => { const sl = (D[f] || []).filter(slotVale), lib = sl.filter(x => x.estado === 'libre'); return { f, sl, lib, p: lib.length ? Math.min(...lib.map(pr)) : null }; });
+  const hay = info.some(x => x.lib.length), wsp = wa(`Hola! Quiero consultar fechas para ${pl ? pl.nombre : 'un evento'} cerca del ${flarga(ini)}.`);
+  const card = x => { const c = corto(x.f);
+    return h('button', { type: 'button', class: 'dia' + (x.lib.length ? '' : ' no') + (x.f === S.fecha ? ' sel' : ''), disabled: !x.lib.length, onclick: () => { S.fecha = x.f; calendario2(); } },
+      h('div', { class: 'dd' }, h('small', null, c.dia), h('b', null, c.num), h('small', null, c.mes)),
+      h('div', { class: 'di' }, x.f === S.desde ? h('span', { class: 'cum' }, '📅 La fecha que elegiste') : '', h('div', { class: 'tur' }, x.sl.length ? x.sl.map(z => h('i', { class: z.estado === 'libre' ? 'ok' : 'x' }, hcorta(z.inicio) + ' a ' + hcorta(z.fin))) : h('small', null, 'No hay horarios ese día'))),
+      h('div', { class: 'dp' }, x.p != null ? h('b', null, money(x.p)) : h('small', null, 'Sin lugar')));
+  };
+  pagina(S.fecha && dias.includes(S.fecha) ? 2 : 1, h('h2', { class: 't' }, 'Elegí el día'), avisoPre(),
+    h('div', { class: 'asis' }, h('div', { class: 'dias' }, info.map(card))),
+    hay ? '' : h('p', { class: 'muted', style: 'text-align:center;margin:1rem 0 .5rem' }, 'Esos días ya no tienen lugar. Probá con otra fecha o escribinos y lo vemos juntos.'),
+    h('div', { class: 'semnav' }, h('button', { type: 'button', class: 'btn line', onclick: () => { S.desdeTmp = S.desde; S.desde = ''; S.fecha = ''; fechasPlan(); } }, 'Cambiar la fecha'),
+      wsp ? h('a', { class: 'btn line', href: wsp, target: '_blank', rel: 'noopener' }, 'Consultar por WhatsApp') : ''),
+    h('div', { id: 'horarios' }));
+  if (S.fecha && dias.includes(S.fecha)) horarios();
 }
 function calendario2() { if (S.pre) { const v = ((S.disp.dias[S.fecha]) || []).filter(x => x.estado === 'libre' && slotVale(x)); if (v.length === 1) { S.slot = v[0]; S.plan = null; return formulario(); } } setPaso(2); document.querySelectorAll('.cal button').forEach(b => b.classList.remove('sel')); document.querySelectorAll('.cal button').forEach(b => { if (b.getAttribute('aria-label') && b.getAttribute('aria-label').startsWith(flarga(S.fecha) + ' ')) b.classList.add('sel'); }); horarios(); }
 /** Precio y seña de un plan en el horario elegido (si el plan tiene precio puntual para ese horario, vale ese). */
@@ -164,7 +195,7 @@ function asisInicio() {
 }
 
 /* Planeta Niños: calendario propio para la fecha del cumple (el del navegador se veía muy básico). Desde hoy hasta 12 meses. */
-function calCumple(valor, alElegir) {
+function calCumple(valor, alElegir, icono) {
   const MS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
   const hoy = isoDe(new Date()), h0 = new Date(), tope = isoDe(new Date(h0.getFullYear() + 1, h0.getMonth(), h0.getDate()));
   let sel = valor || '', ver = (sel || hoy).slice(0, 7);
@@ -182,7 +213,7 @@ function calCumple(valor, alElegir) {
       h('div', { class: 'calc-h' }, h('button', { type: 'button', class: 'calc-n', disabled: !prev, 'aria-label': 'Mes anterior', onclick: () => mover(-1) }, '‹'), h('b', null, MS[m - 1] + ' ' + y), h('button', { type: 'button', class: 'calc-n', disabled: !next, 'aria-label': 'Mes siguiente', onclick: () => mover(1) }, '›')),
       h('div', { class: 'calc-w' }, ['LU', 'MA', 'MI', 'JU', 'VI', 'SÁ', 'DO'].map(x => h('span', null, x))),
       h('div', { class: 'calc-g' }, celdas));
-    txt.textContent = sel ? '🎂 ' + largo(sel) : '';
+    txt.textContent = sel ? (icono || '🎂') + ' ' + largo(sel) : '';
   };
   pintar();
   return h('div', null, inp, box, txt);
@@ -404,7 +435,7 @@ window.addEventListener('popstate', () => { if (S.saltarPop) { S.saltarPop = fal
   if (FZ) { FZ.conHist = false; cerrarPlanes(true); } const f = S.trasAtras; S.trasAtras = null; if (f) f(); });
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && FZ) cerrarPlanes(false); });
 function elegirPlan(p, desdeLink) {
-  S.pre = { plan: p, turno: '' }; S.plan = null; S.fecha = ''; S.slot = null;
+  S.pre = { plan: p, turno: '' }; S.plan = null; S.fecha = ''; S.slot = null; S.desde = ''; S.desdeTmp = '';
   if (((S.cfg.festejos || []).find(f => f.clave === tipoDe(p.nombre)) || {}).asistente) { S.asis = true; Object.assign(A, { cumple: '', ini: '', slot: null, fecha: '', plan: null, adic: [], hora: '' }); if (desdeLink) A.nino = A.edad = ''; return asisInicio(); }
   S.asis = false; S.autoMes = true; S.mes = new Date().getFullYear() + '-' + pad(new Date().getMonth() + 1); calendario();
 }
