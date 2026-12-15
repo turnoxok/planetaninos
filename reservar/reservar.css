@@ -216,3 +216,6 @@ html.fz-on,html.fz-on body{overflow:hidden}
 .calc-sel{margin-top:.5rem;font-weight:800;font-size:.92rem;color:var(--ink)}
 .calc-sel:empty{display:none}
 .calc-err{margin:.4rem 0 0}
+
+/* Planeta Niños: frase de cada turno */
+.frase-t{display:block;margin-top:.3rem;font-size:.8rem;line-height:1.35;opacity:.85}.frase-t b{display:block;font-size:.78rem;opacity:1}

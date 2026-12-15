@@ -1,99 +1,113 @@
 {
- "api": "https://script.google.com/macros/s/AKfycbyTcTreVN0lQHTxzxbIEGoyF7g7UCDmAZekwLk_10tdAQSR3SbHWt-_bg1wr3ueZ9VK/exec",
- "volver": "../",
- "cliente": "planetaninos",
- "tipos": [
-  {
-   "clave": "cumple",
-   "nombre": "Cumpleaños",
-   "color": "#e8693a"
+  "api": "https://script.google.com/macros/s/AKfycbyTcTreVN0lQHTxzxbIEGoyF7g7UCDmAZekwLk_10tdAQSR3SbHWt-_bg1wr3ueZ9VK/exec",
+  "volver": "../",
+  "cliente": "planetaninos",
+  "tipos": [
+    {
+      "clave": "cumple",
+      "nombre": "Cumpleaños",
+      "color": "#e8693a"
+    },
+    {
+      "clave": "bautismo",
+      "patron": "bautism|comuni",
+      "nombre": "Bautismos | Comuniones",
+      "color": "#6fb6e0",
+      "sinNino": true
+    },
+    {
+      "clave": "noche",
+      "patron": "noche",
+      "nombre": "Planeta de Noche",
+      "color": "#4b3aa8",
+      "sinNino": true,
+      "sinExtras": true
+    }
+  ],
+  "festejos": [
+    {
+      "clave": "cumple",
+      "titulo": "Cumple",
+      "sub": "Cumpleaños infantiles",
+      "icono": "🎂",
+      "orden": [
+        "promo",
+        "^plan despegue$",
+        "plus"
+      ],
+      "asistente": true,
+      "intro": "Cumpleaños infantiles con todo resuelto.",
+      "personas": {
+        "tope": 130,
+        "paso": 5
+      }
+    },
+    {
+      "clave": "bautismo",
+      "titulo": "Bautismos | Comuniones",
+      "sub": "Su primer gran día",
+      "icono": "🕊️",
+      "orden": [
+        "opci[oó]n a|40",
+        "opci[oó]n b|60"
+      ],
+      "intro": "Su primer gran día, para compartir en familia sin preocuparse por la organización."
+    },
+    {
+      "clave": "noche",
+      "titulo": "Planeta de Noche",
+      "sub": "Eventos para grandes",
+      "icono": "🌙",
+      "orden": [
+        "cena",
+        "finger"
+      ],
+      "intro": "Un espacio exclusivo para compartir, celebrar y disfrutar de tus noches especiales. De 22 a 02 hs; podés ingresar a las 21 si lo consultás antes."
+    }
+  ],
+  "incluye": {
+    "PLdespegue": [
+      30,
+      40
+    ],
+    "PLplus": [
+      30,
+      40
+    ],
+    "PLpromo": [
+      30,
+      40
+    ],
+    "PLbau40": [
+      0,
+      40
+    ],
+    "PLbau60": [
+      0,
+      60
+    ],
+    "PLnocheCena": [
+      0,
+      50
+    ],
+    "PLnocheFinger": [
+      0,
+      70
+    ]
   },
-  {
-   "clave": "bautismo",
-   "patron": "bautism|comuni",
-   "nombre": "Bautismos | Comuniones",
-   "color": "#6fb6e0",
-   "sinNino": true
-  },
-  {
-   "clave": "noche",
-   "patron": "noche",
-   "nombre": "Planeta de Noche",
-   "color": "#4b3aa8",
-   "sinNino": true,
-   "sinExtras": true
+  "soloSusHorarios": true,
+  "frasesTurno": {
+    "10:00": {
+      "titulo": "Turno mañana · Cumpleaños matutino",
+      "texto": "Ideal para niños pequeños, cumpleaños especiales y familias que prefieren festejar temprano."
+    },
+    "14:30": {
+      "titulo": "Turno tarde · Franja intermedia",
+      "texto": "Muy bueno para familias con chicos pequeños y cumpleaños después del almuerzo."
+    },
+    "18:00": {
+      "titulo": "Turno tarde-noche · Franja tradicional",
+      "texto": "Para chicos en edad escolar y familias que prefieren festejar al terminar sus actividades."
+    }
   }
- ],
- "festejos": [
-  {
-   "clave": "cumple",
-   "titulo": "Cumple",
-   "sub": "Cumpleaños infantiles",
-   "icono": "🎂",
-   "orden": [
-    "promo",
-    "^plan despegue$",
-    "plus"
-   ],
-   "asistente": true,
-   "intro": "Cumpleaños infantiles con todo resuelto.",
-   "personas": {
-    "tope": 130,
-    "paso": 5
-   }
-  },
-  {
-   "clave": "bautismo",
-   "titulo": "Bautismos | Comuniones",
-   "sub": "Su primer gran día",
-   "icono": "🕊️",
-   "orden": [
-    "opci[oó]n a|40",
-    "opci[oó]n b|60"
-   ],
-   "intro": "Su primer gran día, para compartir en familia sin preocuparse por la organización."
-  },
-  {
-   "clave": "noche",
-   "titulo": "Planeta de Noche",
-   "sub": "Eventos para grandes",
-   "icono": "🌙",
-   "orden": [
-    "cena",
-    "finger"
-   ],
-   "intro": "Un espacio exclusivo para compartir, celebrar y disfrutar de tus noches especiales. De 22 a 02 hs; podés ingresar a las 21 si lo consultás antes."
-  }
- ],
- "incluye": {
-  "PLdespegue": [
-   30,
-   40
-  ],
-  "PLplus": [
-   30,
-   40
-  ],
-  "PLpromo": [
-   30,
-   40
-  ],
-  "PLbau40": [
-   0,
-   40
-  ],
-  "PLbau60": [
-   0,
-   60
-  ],
-  "PLnocheCena": [
-   0,
-   50
-  ],
-  "PLnocheFinger": [
-   0,
-   70
-  ]
- },
- "soloSusHorarios": true
 }

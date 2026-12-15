@@ -296,6 +296,8 @@ async function asisDias() {
   if (next) masDias(A.ini, 7) && dispMes(mesDe(masDias(A.ini, 13))).catch(() => {});
 }
 
+/* Planeta Niños: frase de cada turno según su hora de inicio (config.json «frasesTurno»: { "10:00": {titulo, texto} }) */
+const fraseTurno = s => { const f = (S.cfg.frasesTurno || {})[String(s.inicio || '').slice(0, 5)]; return f ? h('span', { class: 'frase-t' }, h('b', null, f.titulo), ' ', f.texto) : ''; };
 function asisHorarios() {
   if (S.pre && S.pre.turno) S.pre.turno = '';   /* al volver del resumen el horario elegido no tiene que ocultar los demás días ni horarios */
   const sl = ((S.disp.dias[A.fecha]) || []).filter(slotVale), lib = sl.filter(s => s.estado === 'libre'), ps = lib.map(desde), min = ps.length ? Math.min(...ps) : null;
@@ -303,7 +305,7 @@ function asisHorarios() {
     h('div', { class: 'slots' }, sl.map(s => { const libre = s.estado === 'libre', p = libre ? desde(s) : null, barato = p != null && p === min && ps.some(v => v > min);
       const ini = inicios(s), sel = A.slot && A.slot.turnoId === s.turnoId;
       const btn = h('button', { type: 'button', class: 'slot' + (barato ? ' barato' : '') + (libre ? '' : ' off') + (sel ? ' sel' : ''), disabled: !libre, onclick: () => { A.slot = s; A.plan = null; A.hora = ''; if (ini.length) return asisHorarios(); asisCombo(); } },
-        h('div', null, h('b', null, s.etiqueta || `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, franja(s)), barato ? h('span', { class: 'tg' }, 'Más económico') : ''),
+        h('div', null, h('b', null, s.etiqueta || `${s.inicio} a ${s.fin} hs`), h('span', { class: 'muted small' }, franja(s)), fraseTurno(s), barato ? h('span', { class: 'tg' }, 'Más económico') : ''),
         h('div', { class: 'p' }, libre ? [S.pre ? '' : h('small', null, 'desde '), money(p)] : h('span', { class: 'muted small' }, 'Ocupado')));
       return sel && ini.length ? h('div', { class: 'horas' }, btn, h('p', { class: 'muted small' }, '¿A qué hora empieza la fiesta?'), h('div', { class: 'hrs' }, ini.map(x => h('button', { type: 'button', class: 'hr', onclick: () => { A.hora = x; asisCombo(); } }, x))), h('p', { class: 'muted small' }, `Dura ${Math.round(S.cfg.horaFlexible.duracion / 60)} horas` + (S.cfg.horaFlexible.decorar ? ` y tenés ${S.cfg.horaFlexible.decorar} minutos antes para decorar.` : '.'))) : btn;
     })));
