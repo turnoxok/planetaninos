@@ -295,8 +295,10 @@ async function asisDias() {
       wa() ? h('a', { class: 'btn line', href: wa('Hola! Quiero festejar un cumple cerca del ' + flarga(A.ini) + ' y quería consultar disponibilidad.'), target: '_blank', rel: 'noopener' }, 'Consultar por WhatsApp') : ''));
 }
 
-/* Planeta Niños: frase de cada turno según su hora de inicio (config.json «frasesTurno»: { "10:00": {titulo, texto} }) */
-const fraseTurno = s => { const f = (S.cfg.frasesTurno || {})[String(s.inicio || '').slice(0, 5)]; return f ? h('span', { class: 'frase-t' }, h('b', null, f.titulo), ' ', f.texto) : ''; };
+/* Planeta Niños: frase de cada turno. Sale del panel → Página de planes → tarjetas «detalle» con etiqueta «Turnos» y el horario adelante del título
+   («10:00 · Turno mañana · Cumpleaños matutino»); se muestra en el turno que empieza a esa hora. */
+const fraseTurno = s => { const hi = String(s.inicio || '').slice(0, 5), c = (S.pub.contenido || []).find(x => x.seccion === 'detalle' && /^turnos?$/i.test(String(x.etiqueta || '').trim()) && (String(x.titulo).match(/^\s*(\d{1,2}:\d{2})/) || [])[1] === hi);
+  return c ? h('span', { class: 'frase-t' }, h('b', null, String(c.titulo).replace(/^\s*\d{1,2}:\d{2}\s*[·\-–—:]?\s*/, '')), ' ', c.texto || '') : ''; };
 function asisHorarios() {
   if (S.pre && S.pre.turno) S.pre.turno = '';   /* al volver del resumen el horario elegido no tiene que ocultar los demás días ni horarios */
   const sl = ((S.disp.dias[A.fecha]) || []).filter(slotVale), lib = sl.filter(s => s.estado === 'libre'), ps = lib.map(desde), min = ps.length ? Math.min(...ps) : null;

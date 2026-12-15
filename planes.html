@@ -367,8 +367,9 @@ window.__pnCfgP=fetch('./reservar/config.json').then(function(r){return r.json()
 .fwc p{margin:0;line-height:1.55;opacity:.9}
 .fwc:nth-child(4n+1) h3{color:#0b5fa8}.fwc:nth-child(4n+2) h3{color:#b0266f}.fwc:nth-child(4n+3) h3{color:#8a5a00}.fwc:nth-child(4n+4) h3{color:#5a2cc0}
 @media (max-width:700px){.fw{grid-template-columns:1fr}.fwc img{height:170px}}
-#espacios .tx small,#juegos .tx small{display:none}
-.tit-planes{text-align:center;margin-bottom:0}.tit-planes h2{margin-bottom:4px}
+#grupos .tx small{display:none}
+.grp{margin-top:34px}.grp:first-child{margin-top:18px}
+.gtit{font-family:'Montserrat',system-ui,sans-serif;font-size:clamp(1.3rem,3.6vw,1.8rem);font-weight:800;line-height:1.1;text-align:center;margin:0 0 16px}
 </style>
 </head>
 <body>
@@ -385,24 +386,13 @@ window.__pnCfgP=fetch('./reservar/config.json').then(function(r){return r.json()
     <div class="incl" id="incluido" aria-label="Incluido en todos los combos"></div>
   </div>
 
-  <!-- Planeta Niños: la identidad primero (espacios, juegos, forma de trabajar). Las tarjetas salen del panel → Página de planes → bloques «detalle»;
-       la etiqueta de cada tarjeta decide la sección: «Nuestros juegos» / «Nuestra forma de trabajar»; el resto va a «Nuestros espacios». -->
-  <section class="blk" id="espaciosSec" aria-labelledby="espTit" hidden>
-    <h2 id="espTit">Nuestros espacios</h2>
-    <p class="sub">No alquilamos un salón, creamos experiencias. Adentro y afuera, con sol o con lluvia.</p>
-    <div class="stack" id="espacios"></div>
-  </section>
-
-  <section class="blk" id="juegosSec" aria-labelledby="jueTit" hidden>
-    <h2 id="jueTit">Nuestros juegos</h2>
-    <p class="sub">Para cada edad, algo nuevo para descubrir.</p>
-    <div class="stack" id="juegos"></div>
-  </section>
-
-  <section class="blk" id="formaSec" aria-labelledby="forTit" hidden>
-    <h2 id="forTit">Nuestra forma de trabajar</h2>
-    <p class="sub">Planificamos, organizamos, te acompañamos y nos ocupamos de todo.</p>
-    <div class="fw" id="forma"></div>
+  <!-- Planeta Niños: «Fotos y detalle» del panel. Título y bajada = «Fotos y detalle: título / bajada»; cada etiqueta distinta de las tarjetas
+       arma su sección (título = etiqueta, en el orden de las tarjetas). Tarjetas con foto: apiladas; sección sin fotos: tarjetas blancas.
+       La etiqueta «Turnos» no se muestra acá: son las frases de cada horario en reservar. -->
+  <section class="blk" id="detalleSec" aria-labelledby="pgIncluyeTitulo" hidden>
+    <h2 id="pgIncluyeTitulo"></h2>
+    <p class="sub" id="pgIncluyeSub"></p>
+    <div id="grupos"></div>
   </section>
 
   <section class="blk" id="opinionesSec" aria-labelledby="opTit">
@@ -417,7 +407,6 @@ window.__pnCfgP=fetch('./reservar/config.json').then(function(r){return r.json()
   </section>
 
 
-  <div class="blk tit-planes"><h2 id="planesTit">Elegí cómo querés festejar</h2></div>
   <nav class="tabs" id="tabs" role="tablist" aria-label="¿Qué festejás?">
     <button type="button" role="tab" id="tab-cumple" data-t="cumple" aria-selected="true" aria-controls="planes"><b aria-hidden="true">🎂</b><span>Cumples</span></button>
     <button type="button" role="tab" id="tab-bautismo" data-t="bautismo" aria-selected="false" aria-controls="bautismoSec"><b aria-hidden="true">🕊️</b><span>Bautismos | Comuniones</span></button>
@@ -529,10 +518,11 @@ function armar(c){
   var show=function(id,list){$(id).hidden=!(list&&list.length)};
   show('incluidoSec',B.incluido);$('incluido').innerHTML=(B.incluido||[]).map(function(x){return '<span>'+esc(x.titulo)+'</span>'}).join('');
   show('adicionalesSec',B.adicionales);$('adicionales').innerHTML=(B.adicionales||[]).map(function(x){return '<span>'+esc(x.titulo)+'</span>'}).join('');
-  var GR={espacios:[],juegos:[],forma:[]};(B.detalle||[]).forEach(function(x){var e=String(x.etiqueta||'');GR[/jueg|jugar/i.test(e)?'juegos':/forma|trabaj|acompa/i.test(e)?'forma':'espacios'].push(x)});
   var tarjeta=function(x,i){return '<article class="sc" style="--i:'+i+(x.imagen?'':';grid-template-columns:1fr')+'">'+(x.imagen?'<img src="'+esc(foto(x.imagen))+'" alt="'+esc(x.titulo)+'" loading="lazy">':'')+'<div class="tx">'+(x.etiqueta?'<small>'+esc(x.etiqueta)+'</small>':'')+'<h3>'+esc(x.titulo)+'</h3>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div></article>'};
-  ['espacios','juegos'].forEach(function(g){show(g+'Sec',GR[g]);$(g).innerHTML=GR[g].map(tarjeta).join('')});
-  show('formaSec',GR.forma);$('forma').innerHTML=GR.forma.map(function(x,i){return '<article class="fwc" style="--i:'+i+'">'+(x.imagen?'<img src="'+esc(foto(x.imagen))+'" alt="" loading="lazy">':'')+'<div><h3>'+esc(x.titulo)+'</h3>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div></article>'}).join('');
+  var GRP=[],GI={};(B.detalle||[]).forEach(function(x){var e=String(x.etiqueta||'').trim();if(/^turnos?$/i.test(e))return;if(!(e in GI)){GI[e]=GRP.length;GRP.push({t:e,l:[]})}GRP[GI[e]].l.push(x)});
+  var blanca=function(x,i){return '<article class="fwc" style="--i:'+i+'">'+(x.imagen?'<img src="'+esc(foto(x.imagen))+'" alt="" loading="lazy">':'')+'<div><h3>'+esc(x.titulo)+'</h3>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div></article>'};
+  $('detalleSec').hidden=!GRP.length;$('grupos').innerHTML=GRP.map(function(g){var sinFoto=g.l.filter(function(x){return !x.imagen}).length*2>=g.l.length;
+    return '<div class="grp">'+(g.t?'<h3 class="gtit">'+esc(g.t)+'</h3>':'')+(sinFoto?'<div class="fw">'+g.l.map(blanca).join('')+'</div>':'<div class="stack">'+g.l.map(tarjeta).join('')+'</div>')+'</div>'}).join('');
   show('pasosSec',B.pasos);$('pasos').innerHTML=(B.pasos||[]).map(function(x){return '<div class="st"><h4>'+esc(x.titulo)+'</h4>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div>'}).join('');
   show('faqSec',B.faq);$('faq').innerHTML=(B.faq||[]).map(function(x){return '<details><summary>'+esc(x.titulo)+'</summary><p>'+esc(x.texto)+'</p></details>'}).join('');
   /* planes, horarios y precios: TODO sale del panel y se arma igual para cumples, bautismos | comuniones y noche
