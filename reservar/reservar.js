@@ -100,7 +100,7 @@ async function fechasPlan() {
       h('div', { class: 'dp' }, x.p != null ? h('b', null, money(x.p)) : h('small', null, 'Sin lugar')));
   };
   pagina(S.fecha && dias.includes(S.fecha) ? 2 : 1, h('h2', { class: 't' }, 'Elegí el día'), avisoPre(),
-    h('div', { class: 'asis' }, h('div', { class: 'dias' }, info.map(card))),
+    h('div', { class: 'asis' }, h('div', { class: 'dias' }, info.filter(x => x.sl.length).map(card))),   /* solo los días en que ese plan tiene horario (bautismo: sábados y domingos) */
     hay ? '' : h('p', { class: 'muted', style: 'text-align:center;margin:1rem 0 .5rem' }, 'Esos días ya no tienen lugar. Probá con otra fecha o escribinos y lo vemos juntos.'),
     h('div', { class: 'semnav' }, h('button', { type: 'button', class: 'btn line', onclick: () => { S.desdeTmp = S.desde; S.desde = ''; S.fecha = ''; fechasPlan(); } }, 'Cambiar la fecha'),
       wsp ? h('a', { class: 'btn line', href: wsp, target: '_blank', rel: 'noopener' }, 'Consultar por WhatsApp') : ''),
