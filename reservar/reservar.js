@@ -293,7 +293,6 @@ async function asisDias() {
     hayLugar ? '' : h('p', { class: 'muted', style: 'text-align:center;margin:1rem 0 .5rem' }, 'Esos días ya no tienen lugar. Probá con otra fecha o escribinos y lo vemos juntos.'),
     h('div', { class: 'semnav' }, h('button', { type: 'button', class: 'btn line', onclick: () => asisInicio() }, 'Cambiar la fecha del cumple'),
       wa() ? h('a', { class: 'btn line', href: wa('Hola! Quiero festejar un cumple cerca del ' + flarga(A.ini) + ' y quería consultar disponibilidad.'), target: '_blank', rel: 'noopener' }, 'Consultar por WhatsApp') : ''));
-  if (next) masDias(A.ini, 7) && dispMes(mesDe(masDias(A.ini, 13))).catch(() => {});
 }
 
 /* Planeta Niños: frase de cada turno según su hora de inicio (config.json «frasesTurno»: { "10:00": {titulo, texto} }) */
