@@ -358,18 +358,6 @@ window.__pnCfgP=fetch('./reservar/config.json').then(function(r){return r.json()
   .n-vs i{align-self:center;font-style:normal;font-weight:800;color:#ffe28c}
   @media (max-width:560px){.n-vs{grid-template-columns:1fr}.n-vs i{justify-self:center}}
   body{padding-top:68px!important}
-/* Planeta Niños: «Nuestra forma de trabajar» (tarjetas cálidas, sin apilar) y título de planes */
-.fw{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin-top:22px}
-.fwc{display:flex;flex-direction:column;border-radius:24px;overflow:hidden;background:#fff;color:#22331c;border:4px solid rgba(255,255,255,.7);box-shadow:0 20px 44px -26px rgba(6,20,4,.9)}
-.fwc img{width:100%;height:190px;object-fit:cover;display:block}
-.fwc>div{padding:20px 22px 22px}
-.fwc h3{font-family:'Montserrat',system-ui,sans-serif;font-size:1.3rem;line-height:1.12;font-weight:800;margin:0 0 8px;color:#2a5a1c}
-.fwc p{margin:0;line-height:1.55;opacity:.9}
-.fwc:nth-child(4n+1) h3{color:#0b5fa8}.fwc:nth-child(4n+2) h3{color:#b0266f}.fwc:nth-child(4n+3) h3{color:#8a5a00}.fwc:nth-child(4n+4) h3{color:#5a2cc0}
-@media (max-width:700px){.fw{grid-template-columns:1fr}.fwc img{height:170px}}
-#grupos .tx small{display:none}
-.grp{margin-top:34px}.grp:first-child{margin-top:18px}
-.gtit{font-family:'Montserrat',system-ui,sans-serif;font-size:clamp(1.3rem,3.6vw,1.8rem);font-weight:800;line-height:1.1;text-align:center;margin:0 0 16px}
 </style>
 </head>
 <body>
@@ -385,27 +373,6 @@ window.__pnCfgP=fetch('./reservar/config.json').then(function(r){return r.json()
   <div class="blk" style="margin-top:0" id="incluidoSec" hidden>
     <div class="incl" id="incluido" aria-label="Incluido en todos los combos"></div>
   </div>
-
-  <!-- Planeta Niños: «Fotos y detalle» del panel. Título y bajada = «Fotos y detalle: título / bajada»; cada etiqueta distinta de las tarjetas
-       arma su sección (título = etiqueta, en el orden de las tarjetas). Tarjetas con foto: apiladas; sección sin fotos: tarjetas blancas.
-       La etiqueta «Turnos» no se muestra acá: son las frases de cada horario en reservar. -->
-  <section class="blk" id="detalleSec" aria-labelledby="pgIncluyeTitulo" hidden>
-    <h2 id="pgIncluyeTitulo"></h2>
-    <p class="sub" id="pgIncluyeSub"></p>
-    <div id="grupos"></div>
-  </section>
-
-  <section class="blk" id="opinionesSec" aria-labelledby="opTit">
-    <h2 id="opTit">Lo que dicen las familias</h2>
-    <p class="sub">Opiniones reales de quienes ya festejaron en Planeta Niños.</p>
-    <div class="ops" id="ops">
-      <div class="rt"><div class="bars" aria-hidden="true"><div>5<i style="--w:100%"></i></div><div>4<i style="--w:7%"></i></div><div>3<i style="--w:2.5%"></i></div><div>2<i style="--w:1.5%"></i></div><div>1<i style="--w:2%"></i></div></div>
-      <div class="rg"><b>4,9</b><div class="rs" role="img" aria-label="4,9 de 5 estrellas"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg></div><span>129 opiniones</span></div></div>
-      <p>Destacan los amplios espacios interiores y exteriores, con muchos juegos y actividades para todas las edades, incluidos los juegos acuáticos. Cuentan que las instalaciones están impecables y que el personal es atento, muy servicial y ayuda incluso con los preparativos de la fiesta.</p>
-      <div class="ft"><small>Calificación en Google Maps</small><a id="opLink" data-pn-fuera="1" href="https://www.google.com/maps" target="_blank" rel="noopener">Ver opiniones en Google Maps</a></div>
-    </div>
-  </section>
-
 
   <nav class="tabs" id="tabs" role="tablist" aria-label="¿Qué festejás?">
     <button type="button" role="tab" id="tab-cumple" data-t="cumple" aria-selected="true" aria-controls="planes"><b aria-hidden="true">🎂</b><span>Cumples</span></button>
@@ -441,6 +408,23 @@ window.__pnCfgP=fetch('./reservar/config.json').then(function(r){return r.json()
     <div class="dots" data-for="nochePlanes" aria-hidden="true"></div>
     <div class="n-cta" id="nocheCta"></div>
     <p class="n-cierre">Otro momento, otra experiencia, el mismo compromiso de siempre.</p>
+  </section>
+
+  <section class="blk" id="detalleSec" aria-labelledby="pgIncluyeTitulo" hidden>
+    <h2 id="pgIncluyeTitulo"></h2>
+    <p class="sub" id="pgIncluyeSub"></p>
+    <div class="stack" id="detalle"></div>
+  </section>
+
+  <section class="blk" id="opinionesSec" aria-labelledby="opTit">
+    <h2 id="opTit">Lo que dicen las familias</h2>
+    <p class="sub">Opiniones reales de quienes ya festejaron en Planeta Niños.</p>
+    <div class="ops" id="ops">
+      <div class="rt"><div class="bars" aria-hidden="true"><div>5<i style="--w:100%"></i></div><div>4<i style="--w:7%"></i></div><div>3<i style="--w:2.5%"></i></div><div>2<i style="--w:1.5%"></i></div><div>1<i style="--w:2%"></i></div></div>
+      <div class="rg"><b>4,9</b><div class="rs" role="img" aria-label="4,9 de 5 estrellas"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fbbc04" d="M12 2.5l2.9 6 6.6.9-4.8 4.6 1.2 6.5L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z"/></svg></div><span>129 opiniones</span></div></div>
+      <p>Destacan los amplios espacios interiores y exteriores, con muchos juegos y actividades para todas las edades, incluidos los juegos acuáticos. Cuentan que las instalaciones están impecables y que el personal es atento, muy servicial y ayuda incluso con los preparativos de la fiesta.</p>
+      <div class="ft"><small>Calificación en Google Maps</small><a id="opLink" data-pn-fuera="1" href="https://www.google.com/maps" target="_blank" rel="noopener">Ver opiniones en Google Maps</a></div>
+    </div>
   </section>
 
   <section class="extras" id="adicionalesSec" aria-labelledby="pgAdicionalesTitulo" hidden>
@@ -518,11 +502,7 @@ function armar(c){
   var show=function(id,list){$(id).hidden=!(list&&list.length)};
   show('incluidoSec',B.incluido);$('incluido').innerHTML=(B.incluido||[]).map(function(x){return '<span>'+esc(x.titulo)+'</span>'}).join('');
   show('adicionalesSec',B.adicionales);$('adicionales').innerHTML=(B.adicionales||[]).map(function(x){return '<span>'+esc(x.titulo)+'</span>'}).join('');
-  var tarjeta=function(x,i){return '<article class="sc" style="--i:'+i+(x.imagen?'':';grid-template-columns:1fr')+'">'+(x.imagen?'<img src="'+esc(foto(x.imagen))+'" alt="'+esc(x.titulo)+'" loading="lazy">':'')+'<div class="tx">'+(x.etiqueta?'<small>'+esc(x.etiqueta)+'</small>':'')+'<h3>'+esc(x.titulo)+'</h3>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div></article>'};
-  var GRP=[],GI={};(B.detalle||[]).forEach(function(x){var e=String(x.etiqueta||'').trim();if(/^turnos?$/i.test(e))return;if(!(e in GI)){GI[e]=GRP.length;GRP.push({t:e,l:[]})}GRP[GI[e]].l.push(x)});
-  var blanca=function(x,i){return '<article class="fwc" style="--i:'+i+'">'+(x.imagen?'<img src="'+esc(foto(x.imagen))+'" alt="" loading="lazy">':'')+'<div><h3>'+esc(x.titulo)+'</h3>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div></article>'};
-  $('detalleSec').hidden=!GRP.length;$('grupos').innerHTML=GRP.map(function(g){var sinFoto=g.l.filter(function(x){return !x.imagen}).length*2>=g.l.length;
-    return '<div class="grp">'+(g.t?'<h3 class="gtit">'+esc(g.t)+'</h3>':'')+(sinFoto?'<div class="fw">'+g.l.map(blanca).join('')+'</div>':'<div class="stack">'+g.l.map(tarjeta).join('')+'</div>')+'</div>'}).join('');
+  show('detalleSec',B.detalle);$('detalle').innerHTML=(B.detalle||[]).map(function(x,i){return '<article class="sc" style="--i:'+i+(x.imagen?'':';grid-template-columns:1fr')+'">'+(x.imagen?'<img src="'+esc(foto(x.imagen))+'" alt="'+esc(x.titulo)+'" loading="lazy">':'')+'<div class="tx">'+(x.etiqueta?'<small>'+esc(x.etiqueta)+'</small>':'')+'<h3>'+esc(x.titulo)+'</h3>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div></article>'}).join('');
   show('pasosSec',B.pasos);$('pasos').innerHTML=(B.pasos||[]).map(function(x){return '<div class="st"><h4>'+esc(x.titulo)+'</h4>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div>'}).join('');
   show('faqSec',B.faq);$('faq').innerHTML=(B.faq||[]).map(function(x){return '<details><summary>'+esc(x.titulo)+'</summary><p>'+esc(x.texto)+'</p></details>'}).join('');
   /* planes, horarios y precios: TODO sale del panel y se arma igual para cumples, bautismos | comuniones y noche

@@ -95,5 +95,19 @@
       70
     ]
   },
-  "soloSusHorarios": true
+  "soloSusHorarios": true,
+  "frasesTurno": {
+    "10:00": {
+      "titulo": "Turno mañana · Cumpleaños matutino",
+      "texto": "Ideal para niños pequeños, cumpleaños especiales y familias que prefieren festejar temprano."
+    },
+    "14:30": {
+      "titulo": "Turno tarde · Franja intermedia",
+      "texto": "Muy bueno para familias con chicos pequeños y cumpleaños después del almuerzo."
+    },
+    "18:00": {
+      "titulo": "Turno tarde-noche · Franja tradicional",
+      "texto": "Para chicos en edad escolar y familias que prefieren festejar al terminar sus actividades."
+    }
+  }
 }
