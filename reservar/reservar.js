@@ -241,8 +241,8 @@ async function asisDias() {
   if (S.pre && S.pre.turno) S.pre.turno = '';   /* al volver del resumen el horario elegido no tiene que ocultar los demás días ni horarios */
   asPagina(3, h('p', { class: 'empty' }, h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: '' })));
   const hoy = isoDe(new Date());
-  if (!A.ini) A.ini = A.cumple && A.cumple > hoy ? A.cumple : hoy;
-  const dias = [0, 1, 2, 3, 4, 5, 6].map(i => masDias(A.ini, i)), meses = [...new Set(dias.map(mesDe))];
+  A.ini = A.cumple && A.cumple > hoy ? A.cumple : hoy;   /* Planeta Niños: solo el día del cumple y los 7 siguientes (sin moverse por el calendario, así no se ve la agenda de todo el año) */
+  const dias = [0, 1, 2, 3, 4, 5, 6, 7].map(i => masDias(A.ini, i)), meses = [...new Set(dias.map(mesDe))];
   let D = {}, lim = '', primero = '';
   try { const r = await Promise.all(meses.map(m => dispMes(m))); r.forEach(x => { Object.assign(D, x.dias); lim = x.hasta; primero = x.hoy; }); } catch (e) { return asPagina(3, h('div', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: () => asisDias() }, 'Reintentar')); }
   S.disp = { dias: D };
@@ -255,11 +255,13 @@ async function asisDias() {
         h('div', { class: 'tur' }, x.sl.length ? x.sl.map(s => h('i', { class: s.estado === 'libre' ? 'ok' : 'x' }, S.cfg.festejos ? hcorta(s.inicio) + ' a ' + hcorta(s.fin) : (t => t.charAt(0).toUpperCase() + t.slice(1))((s.etiqueta || '').replace(/^(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s*/i, '') || s.inicio))) : h('i', { class: 'x' }, 'Cerrado'))),
       h('div', { class: 'dp' }, x.p != null ? [S.pre ? '' : h('small', null, 'desde'), h('b', null, money(x.p))] : h('small', null, 'Sin lugar')));
   };
-  const prev = A.ini > hoy, next = !lim || masDias(A.ini, 7) <= lim;
+  const hayLugar = info.some(x => x.lib.length);
   asPagina(3, atrasBtn('Cambiar invitados', asisInvitados), h('h2', { class: 'asT' }, 'Elegí el día'),
     h('p', { class: 'muted small' }, `${invTxt()} · En verde agua, los días más económicos`),
     h('div', { class: 'dias' }, info.map(card)),
-    h('div', { class: 'semnav' }, prev ? h('button', { type: 'button', class: 'btn line', onclick: () => { const p = masDias(A.ini, -7); A.ini = p < hoy ? hoy : p; asisDias(); } }, '‹ 7 días antes') : h('span'), next ? h('button', { type: 'button', class: 'btn line', onclick: () => { A.ini = masDias(A.ini, 7); asisDias(); } }, '7 días después ›') : ''));
+    hayLugar ? '' : h('p', { class: 'muted', style: 'text-align:center;margin:1rem 0 .5rem' }, 'Esos días ya no tienen lugar. Probá con otra fecha o escribinos y lo vemos juntos.'),
+    h('div', { class: 'semnav' }, h('button', { type: 'button', class: 'btn line', onclick: () => asisInicio() }, 'Cambiar la fecha del cumple'),
+      wa() ? h('a', { class: 'btn line', href: wa('Hola! Quiero festejar un cumple cerca del ' + flarga(A.ini) + ' y quería consultar disponibilidad.'), target: '_blank', rel: 'noopener' }, 'Consultar por WhatsApp') : ''));
   if (next) masDias(A.ini, 7) && dispMes(mesDe(masDias(A.ini, 13))).catch(() => {});
 }
 
