@@ -24,7 +24,7 @@ Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
 - Antes de hacer algo, decir en una línea qué se entendió y qué no se va a tocar. Si algo no está claro, una sola pregunta. Nunca suponer.
 - Si se habla de "lo de otro chat" u "otro repo", preguntar cuál.
 - Decir que no cuando algo es riesgoso. Lo que anda no se toca.
-- No tocar sin pedido: planes, precios, turnos, bloqueos ni la planilla (los datos de diciembre que dicen EJEMPLO no se borran salvo que Ronaldo lo pida); tipos de reserva; su 3D y su loader; su editor. Las contraseñas las pone Ronaldo.
+- No tocar sin pedido: planes, precios, turnos, bloqueos ni la planilla (las reservas son reales desde el 23/12); tipos de reserva; su 3D y su loader; su editor. Las contraseñas las pone Ronaldo.
 - Palabras fijas: **apagar** = no se ve pero queda guardado; **sacar/borrar** = se elimina; **probar** = aparte, sin publicar; **publicar** = en vivo.
 - Para probar reservas sin publicar: subir a una rama aparte y cargarla encima de la página en vivo desde el navegador (nunca confirmar una reserva de verdad).
 - Al terminar algo, actualizar esta hoja (sección "Estado") y avisarle a Ronaldo en una línea.
@@ -51,7 +51,7 @@ Salón en Oro Verde (Entre Ríos). Primer cliente de tuweeb.
 - Pagos, vencimientos y suspensión: admin de tuweeb (demo.tuweeb.com/admin).
 
 ## Estado
-Actualizado el 15/12/2026.
+Actualizado el 23/12/2026.
 - 09/12: se trajeron las mejoras del molde (tomadas de Atípico), cuidando lo propio de Planeta Niños:
   - Velocidad: armado automático después de publicar (probado: la primera vez armó y subió sola), abre sin esperar al servidor, 3D comprimido (celu ~3,5 MB en vez de ~5,7) y loader que se va apenas la entrada está lista. Al armarla volvió el botón **Noche** a la barra (la última publicación del 03/12 lo había sacado; el editor ya lo tenía).
   - Panel: abre al instante, se instala con logo y nombre de Planeta Niños, inicio con botonera y «Cumples que vuelven» con el envío automático apagado. El contrato sigue igual. Falta que Ronaldo lo mire por dentro (necesita su clave).
@@ -91,6 +91,7 @@ Actualizado el 15/12/2026.
 - 15/12: «3 horas de evento» → **«Hasta 3 horas de evento»** (incluido C06 y descripciones de Despegue, Plus y Promo; los turnos desde abril son de 2:30). Copias fijas al día.
 - 15/12: **planes: «Fotos y detalle» como estaba** (pedido de Ronaldo): un solo bloque de tarjetas apiladas (título y bajada = «Fotos y detalle: título / bajada» del panel, hoy «No alquilamos un salón, creamos experiencias»), **debajo de los planes** (después de Noche, antes de opiniones). Espacios / juegos / forma de trabajar son la **etiqueta** de cada tarjeta (cartelito chico). Todo editable desde el panel, sin textos fijos. Arriba queda la propuesta («Vos disfrutá…») del panel. Las frases de turnos de abril NO van en el panel: están en `reservar/config.json` → `frasesTurno` (por hora de inicio). `reservar.js?v=20261215pn5`.
 - 15/12: **reserva manual del panel = mismos datos que la web**: si el plan es de cumple pide «Cumpleañero/a» y «Cumple (años)» (obligatorios, como en la web) y «Fecha del cumple» (queda en la nota como «Fecha del cumple: …», igual que la web). `app.js?v=20261215a`, `sw` v42.
+- 23/12: **reservas reales cargadas** (pedido de Ronaldo): se borraron las 37 de prueba (las 20 EJEMPLO incluidas, con su permiso) y sus pagos, y se cargaron las 30 de la planilla de la dueña con sus pagos ($4.720.000), 3 pendientes (en espera / tentativa). Promo diciembre → Promo Verano; Smart → Plan Despegue con nota. Horarios que no coinciden con los turnos: turnos «Especial» de un solo día. «Reservó el…», extras y avisos quedaron en la nota. A preguntarle a la dueña: 31/09, nombre del 06/02, «sin cargo» del 21/03.
 - Pendiente (15/12): fotos nuevas (fachada limpia y luminosa, salón, juegos, cumples, bautismo, acuáticos: originales sin comprimir); frases para las 3 páginas del 3D (las pone Ronaldo en el editor); el dueño tiene que pasar respuestas propias para más preguntas frecuentes.
 - Pendiente del dueño: invitación (acuático, versión bautismo/comunión); 3D: «Promo Diciembre» y «hasta el 31/12» → después.
 - Pendiente (fábrica, si se quiere): permitir invitados extra sin costo (hoy el panel solo tiene «precio por extra» o «no se ofrecen»).
