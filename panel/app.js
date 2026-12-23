@@ -63,6 +63,7 @@ async function llamar(action, data, publico, reintento) {
    y en paralelo se pide al servidor; si cambió algo, la pantalla se actualiza sola. Lo que se guarda o borra va siempre al servidor. */
 const LEE = /^admin\.(salones|turnos|bloqueos|planes|config|contenido|reservas|movimientos|servicio|usuarios|web|presupuesto)$/;
 const PC = { m: null, t: 0 };
+const medios = () => (S.cfg && S.cfg.medios) ? S.cfg.medios.map(m => [m, m]) : [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['mercadopago', 'Mercado Pago'], ['otro', 'Otro']];
 const pcKey = () => 'pc:' + ((S.cfg && S.cfg.cliente) || '') + ':' + ((S.user && S.user.email) || localStorage.getItem('weeb_email') || '');
 function pcMapa() { if (PC.m && PC.k === pcKey()) return PC.m; PC.k = pcKey(); try { PC.m = JSON.parse(localStorage.getItem(PC.k) || '{}') || {}; } catch (e) { PC.m = {}; } return PC.m; }
 function pcGuardar() { clearTimeout(PC.t); PC.t = setTimeout(() => { try { localStorage.setItem(PC.k, JSON.stringify(PC.m)); } catch (e) { try { localStorage.removeItem(PC.k); } catch (x) {} } }, 300); }
@@ -326,7 +327,7 @@ async function detalle(id) {
   const wa = tel ? 'https://wa.me/' + (tel.length <= 10 ? '54' + tel : tel) + '?text=' + encodeURIComponent(`Hola ${r.nombre.split(' ')[0]}! Te escribimos de ${S.pub.nombre} por tu reserva del ${flarga(r.fecha)} de ${r.inicio} a ${r.fin} hs.\n\nTu código de reserva es ${r.codigo || r.id}. Con ese código o con este link podés ver el estado, el saldo y subir el comprobante de la seña:\n${linkReserva(r)}`) : '';
   const pf = h('form', { onsubmit: ev => { ev.preventDefault(); const x = datos(pf); accion($('button', pf), async () => { await api('admin.pago', { id, monto: x.monto, metodo: x.metodo, fecha: x.fecha, nota: x.nota }); toast('Pago registrado', 'ok'); await refrescar(); detalle(id); }); } },
     h('div', { class: 'grid2' }, campo('Monto', inp('monto', { type: 'number', step: '1', required: true, value: r.estado === 'pendiente' && r.sena > r.pagado ? r.sena - r.pagado : Math.max(0, r.saldo) })),
-      campo('Medio', h('select', { name: 'metodo' }, ['efectivo', 'transferencia', 'mercadopago', 'otro'].map(m => h('option', { value: m }, m === 'mercadopago' ? 'Mercado Pago' : m[0].toUpperCase() + m.slice(1))))) ),
+      campo('Medio', h('select', { name: 'metodo' }, medios().map(([v, t]) => h('option', { value: v }, t)))) ),
     h('div', { class: 'grid2' }, campo('Fecha', inp('fecha', { type: 'date', value: hoy(), required: true })), campo('Nota', inp('nota', { placeholder: 'Opcional' }))),
     h('button', { class: 'btn block' }, 'Registrar pago'), h('p', { class: 'muted small' }, 'Para una devolución cargá el monto en negativo.'));
   const cuerpo = h('div', null,
@@ -401,7 +402,7 @@ function nuevaReserva(pre) {
     campo('Fecha', fi), planBox, h('span', { class: 'field' }, h('span', { style: 'display:block;font-size:.82rem;color:var(--mute);font-weight:600' }, 'Horario'), slotsEl), ninoBox,
     campo('Nombre', inp('nombre', { required: true, placeholder: 'Quién reserva (mamá, papá…)' })), h('div', { class: 'grid2' }, campo('Teléfono', inp('telefono', { type: 'tel' })), campo('Mail (opcional)', inp('email', { type: 'email' }))),
     h('div', { class: 'grid2' }, campo('Invitados', inp('personas', { type: 'number' })), campo('Total $', tot)), campo('Seña $', sen), campo('Nota', h('textarea', { name: 'nota', rows: 2 })),
-    h('h3', { class: 'sec' }, '¿Ya pagó algo?'), h('div', { class: 'grid2' }, campo('Monto recibido', inp('pagoMonto', { type: 'number', placeholder: '0' })), campo('Medio', h('select', { name: 'pagoMetodo' }, h('option', { value: 'efectivo' }, 'Efectivo'), h('option', { value: 'transferencia' }, 'Transferencia'), h('option', { value: 'otro' }, 'Otro')))),
+    h('h3', { class: 'sec' }, '¿Ya pagó algo?'), h('div', { class: 'grid2' }, campo('Monto recibido', inp('pagoMonto', { type: 'number', placeholder: '0' })), campo('Medio', h('select', { name: 'pagoMetodo' }, medios().map(([v, t]) => h('option', { value: v }, t))))),
     h('button', { class: 'btn block' }, 'Guardar reserva'));
   const pintar = () => {
     const p = plan(), libres = st.slots.filter(s => vale(p, s));
