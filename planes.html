@@ -501,7 +501,7 @@ function armar(c){
   var B={};(c.contenido||[]).forEach(function(x){(B[x.seccion]=B[x.seccion]||[]).push(x)});
   var show=function(id,list){$(id).hidden=!(list&&list.length)};
   show('incluidoSec',B.incluido);$('incluido').innerHTML=(B.incluido||[]).map(function(x){return '<span>'+esc(x.titulo)+'</span>'}).join('');
-  show('adicionalesSec',B.adicionales);$('adicionales').innerHTML=(B.adicionales||[]).map(function(x){return '<span>'+esc(x.titulo)+'</span>'}).join('');
+  show('adicionalesSec',B.adicionales);$('adicionales').innerHTML=(B.adicionales||[]).filter(function(x){return !(/incluid/i.test(x.etiqueta||'')&&!/\$\s?\d/.test(x.texto||''))}).map(function(x){return '<span>'+esc(x.titulo)+'</span>'}).join('');
   show('detalleSec',B.detalle);$('detalle').innerHTML=(B.detalle||[]).map(function(x,i){return '<article class="sc" style="--i:'+i+(x.imagen?'':';grid-template-columns:1fr')+'">'+(x.imagen?'<img src="'+esc(foto(x.imagen))+'" alt="'+esc(x.titulo)+'" loading="lazy">':'')+'<div class="tx">'+(x.etiqueta?'<small>'+esc(x.etiqueta)+'</small>':'')+'<h3>'+esc(x.titulo)+'</h3>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div></article>'}).join('');
   show('pasosSec',B.pasos);$('pasos').innerHTML=(B.pasos||[]).map(function(x){return '<div class="st"><h4>'+esc(x.titulo)+'</h4>'+(x.texto?'<p>'+esc(x.texto)+'</p>':'')+'</div>'}).join('');
   show('faqSec',B.faq);$('faq').innerHTML=(B.faq||[]).map(function(x){return '<details><summary>'+esc(x.titulo)+'</summary><p>'+esc(x.texto)+'</p></details>'}).join('');

@@ -1094,7 +1094,7 @@ const CAMPOS_PG = [
 const BLOQUES_PG = [
   ['incluido', 'Incluido en todos los combos', 'Frases cortas que aparecen arriba, en etiquetas.', ['titulo']],
   ['detalle', 'Fotos y detalle del festejo', 'Tarjetas con foto, título y texto.', ['etiqueta', 'titulo', 'texto', 'imagen']],
-  ['adicionales', 'Adicionales que se pueden sumar', 'Etiquetas con lo que se puede agregar. Las que dicen «mozo» también aparecen en reservar cuando un cumple pasa de las personas del plan.', ['titulo']],
+  ['adicionales', 'Adicionales que se pueden sumar', 'Lo que se suma al cumple (deco, animación, maquillaje…), con foto y precio según la fecha. En «Detalle y precios», un renglón por precio: «2 hs · $115.000 · mar-jun» (los meses son opcionales; fuera de esos meses no se ofrece). Un renglón que empieza con + es un extra de esa opción. Sin precios = queda como nota «A tener en cuenta» (las que dicen «mozo» salen cuando un cumple pasa de las personas del plan).', ['titulo', 'texto', 'imagen', 'etiqueta']],
   ['pasos', 'Pasos para reservar', 'Los pasos que ve quien reserva.', ['titulo', 'texto']],
   ['faq', 'Preguntas frecuentes', 'Pregunta y respuesta.', ['titulo', 'texto']],
   ['galeria', 'Galería de fotos', 'Las fotos de la página Galería: foto, título y descripción. Si no cargás ninguna, se muestran las de ejemplo.', ['titulo', 'texto', 'imagen']]
@@ -1138,7 +1138,7 @@ function campoFoto(url0) {
   return h('div', { class: 'field' }, h('span', null, 'Foto'), prev, h('div', { class: 'row' }, subir, quitar), sel, val);
 }
 function bloquePg(x, tit, campos) {
-  const nuevo = !x.id, ET = { titulo: x.seccion === 'faq' ? 'Pregunta' : x.seccion === 'pasos' ? 'Paso' : 'Título', texto: x.seccion === 'faq' ? 'Respuesta' : 'Texto', etiqueta: 'Etiqueta chica (arriba del título)', imagen: 'Foto (link https:// o una foto del sitio, ej. assets/galeria/galeria-01.webp)' };
+  const nuevo = !x.id, ET = { titulo: x.seccion === 'faq' ? 'Pregunta' : x.seccion === 'pasos' ? 'Paso' : 'Título', texto: x.seccion === 'faq' ? 'Respuesta' : x.seccion === 'adicionales' ? 'Detalle y precios (ej: «Opción 1 · $60.000 · dic-ene», «+ Guirnalda cromo · $10.000»)' : 'Texto', etiqueta: x.seccion === 'adicionales' ? 'Incluido en un plan (ej: «Incluido en: Plan Despegue Plus»; vacío si no)' : 'Etiqueta chica (arriba del título)', imagen: 'Foto (link https:// o una foto del sitio, ej. assets/galeria/galeria-01.webp)' };
   const f = h('form', { onsubmit: ev => { ev.preventDefault(); const d = datos(f); accion($('button.btn.block', f), async () => { await api('admin.guardarContenido', { id: x.id, seccion: x.seccion, titulo: d.titulo || (x.seccion === 'galeria' ? 'Foto' : ''), texto: d.texto, etiqueta: d.etiqueta, imagen: d.imagen, orden: d.orden, activo: d.activo }); toast('Guardado', 'ok'); cerrar(); refrescar(); }); } },
     ...campos.map(k => k === 'imagen' ? campoFoto(x.imagen || '') : campo(ET[k], k === 'texto' ? h('textarea', { name: k, rows: 4, maxlength: '600' }, x[k] || '') : inp(k, { required: k === 'titulo' && x.seccion !== 'galeria', maxlength: k === 'imagen' ? '300' : '160', value: x[k] || '' }))),
     h('div', { class: 'grid2' }, campo('Orden (1, 2, 3…)', inp('orden', { type: 'number', value: x.orden || '' })), h('label', { class: 'row', style: 'align-self:end;margin-bottom:1rem' }, inp('activo', { type: 'checkbox', checked: x.activo !== false }), 'Se muestra')),

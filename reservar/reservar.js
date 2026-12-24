@@ -167,7 +167,20 @@ const nomPlan = p => String(p.nombre).replace(/\s·\s(Mediodía|Tarde|Finde)\b/i
 const entra = p => !(p.ninos > 0 || p.adultos > 0) || (p.ninos >= A.ninos && p.adultos >= A.adultos);
 const opciones = s => planesDeSlot(s).filter(p => !S.pre || p.id === S.pre.plan.id).map(p => valePlan(p, s.turnoId));
 const desde = s => { const o = opciones(s), f = o.filter(entra); if (!o.length) return Number(s.precio) || 0; return Math.min(...(f.length ? f : o).map(p => p.precio)); };
-const adicionales = () => (S.pub.contenido || []).filter(c => c.seccion === 'adicionales').map(c => { const m = /^(.*?)\s*[·:-]\s*\$\s?([\d.]+)\s*$/.exec(c.titulo || ''); return m ? { nombre: m[1].trim(), precio: Number(m[2].replace(/\./g, '')) } : null; }).filter(Boolean);
+/* Adicionales del panel (sección «adicionales»). Texto: un renglón por precio «Opción · $87.000 · mar-jun» (meses opcionales); «+ …» = extra que se suma a una opción; los demás renglones son la descripción. Etiqueta «Incluido en: Plan …» = va incluido en ese plan. Sin precios ni «incluido» = nota «A tener en cuenta». */
+const MES3 = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+const mesOk = (per, f) => { if (!per) return true; const m = /^([a-z]{3})\s*-\s*([a-z]{3})$/i.exec(per); if (!m || !f) return true; const a = MES3.indexOf(m[1].toLowerCase()), b = MES3.indexOf(m[2].toLowerCase()), x = parse(f).getMonth(); if (a < 0 || b < 0) return true; return a <= b ? x >= a && x <= b : x >= a || x <= b; };
+const parseAdic = c => { const viejo = /^(.*?)\s*[·:-]\s*\$\s?([\d.]+)\s*$/.exec(c.titulo || ''); if (viejo) return { id: c.id || viejo[1], nombre: viejo[1].trim(), desc: [], img: c.imagen || '', opts: [{ label: '', precio: Number(viejo[2].replace(/\./g, '')), per: '' }], ext: [], incl: '' };
+  const opts = [], ext = [], desc = [];
+  String(c.texto || '').split(/\n+/).map(l => l.trim()).filter(Boolean).forEach(l => { if (!/\$\s?\d/.test(l)) return desc.push(l); const ex = /^\+/.test(l), ps = l.replace(/^\+\s*/, '').split('·').map(x => x.trim()).filter(Boolean); let precio = 0, per = ''; const lab = [];
+    ps.forEach(x => { const pm = /^\$\s?([\d.]+)$/.exec(x); if (pm) precio = Number(pm[1].replace(/\./g, '')); else if (/^[a-z]{3}\s*-\s*[a-z]{3}$/i.test(x)) per = x; else lab.push(x); });
+    (ex ? ext : opts).push({ label: lab.join(' · '), precio, per }); });
+  const incl = /incluid/i.test(c.etiqueta || '') ? String(c.etiqueta).replace(/^[^:]*:\s*/, '').trim() : '';
+  return opts.length || ext.length || incl ? { id: c.id || c.titulo, nombre: String(c.titulo || '').trim(), desc, img: c.imagen || '', opts, ext, incl } : null; };
+const adicionales = () => (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && c.activo !== false).map(parseAdic).filter(Boolean).map(a => ({ ...a, precio: a.opts[0] ? a.opts[0].precio : 0 }));
+const inclEnPlan = (a, pl) => { if (!a.incl || !pl) return false; const x = a.incl.toLowerCase(), n = String(pl.nombre || '').toLowerCase(); return n === x || (n.includes(x) && /plus/.test(x) === /plus/.test(n)); };
+const fotoAd = u => (/^(https?:|data:)/i.test(u) ? u : '../' + String(u).replace(/^\.\//, ''));
+const verFoto = u => { const o = h('div', { class: 'adzoom', onclick: () => o.remove() }, h('img', { src: fotoAd(u), alt: '' }), h('button', { type: 'button', class: 'adzx', 'aria-label': 'Cerrar' }, '✕')); document.body.append(o); };
 const regaloDe = p => { const m = /¡Regalo:\s*([^!]+)!/.exec(p.descripcion || ''); return m ? m[1].trim() : ''; };
 const totalAdic = () => A.adic.reduce((t, a) => t + a.precio, 0);
 const barra = n => h('div', { class: 'asteps', 'aria-hidden': 'true' }, ['Tu fiesta', 'Invitados', 'Día', 'Horario', S.cfg.festejos ? 'Adicionales' : 'Combo', 'Resumen'].map((t, i) => h('span', { class: i < n ? 'on' : '' }, t)));
@@ -330,13 +343,28 @@ function asisCombo() {
     return h('button', { type: 'button', class: 'adc', 'aria-pressed': on ? 'true' : 'false', disabled: reg, onclick: () => { A.adic = on ? A.adic.filter(x => x.nombre !== a.nombre) : [...A.adic, a]; asisCombo(); } },
       h('b', null, a.nombre), h('small', null, reg ? '🎁 De regalo' : (on ? '✓ ' : '+ ') + money(a.precio))); };
   go.onclick = () => { if (!A.plan) return; S.slot = A.slot; S.fecha = A.fecha; S.pre = { plan: A.plan, turno: A.slot.turnoId }; S.plan = null; formulario(); };
-  if (S.cfg.festejos) {   /* Planeta Niños: el plan ya está elegido; este paso muestra los adicionales */
-    const notas = (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && !ad.some(a => (c.titulo || '').startsWith(a.nombre))).map(c => c.titulo).filter(Boolean);
+  if (S.cfg.festejos) {   /* Planeta Niños: el plan ya está elegido; este paso muestra los adicionales con el precio de la fecha del cumple */
+    const notas = (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && c.activo !== false && !parseAdic(c)).map(c => c.titulo).filter(Boolean);
+    const vis = ad.map(a => ({ ...a, inc: inclEnPlan(a, A.plan), ov: a.opts.filter(o => mesOk(o.per, A.fecha) && o.precio > 0), ev: a.ext.filter(o => mesOk(o.per, A.fecha) && o.precio > 0) })).filter(a => a.inc || a.ov.length);
+    const nomOp = (a, o) => a.nombre + (o.label ? ' (' + o.label + ')' : ''), kO = (a, o) => a.id + '|' + o.label, kE = (a, o) => a.id + '|+' + o.label;
+    const valid = {}; vis.forEach(a => { if (a.inc) return; a.ov.forEach(o => { valid[kO(a, o)] = { k: kO(a, o), item: a.id, nombre: nomOp(a, o), precio: o.precio }; }); a.ev.forEach(o => { valid[kE(a, o)] = { k: kE(a, o), item: a.id, extra: true, nombre: a.nombre + ': ' + o.label, precio: o.precio }; }); });
+    A.adic = A.adic.filter(x => x.k && valid[x.k]).map(x => valid[x.k]);   /* si cambió la fecha o el plan, quedan solo los que siguen valiendo, con su precio */
+    const tiene = a => A.adic.some(x => x.item === a.id && !x.extra);
+    const card = a => { const desc = a.desc.join(' ');
+      const btnO = o => { const on = A.adic.some(x => x.k === kO(a, o)); return h('button', { type: 'button', class: 'adc', 'aria-pressed': on ? 'true' : 'false', onclick: () => { A.adic = on ? A.adic.filter(x => x.item !== a.id) : [...A.adic.filter(x => x.item !== a.id || x.extra), valid[kO(a, o)]]; asisCombo(); } }, h('b', null, o.label || (on ? 'Sumado' : 'Sumar')), h('small', null, (on ? '✓ ' : '+ ') + money(o.precio))); };
+      const btnE = o => { const on = A.adic.some(x => x.k === kE(a, o)), ok = !a.ov.length || tiene(a); return h('button', { type: 'button', class: 'adc ex', 'aria-pressed': on ? 'true' : 'false', disabled: !ok && !on, onclick: () => { A.adic = on ? A.adic.filter(x => x.k !== kE(a, o)) : [...A.adic, valid[kE(a, o)]]; asisCombo(); } }, h('b', null, o.label), h('small', null, (on ? '✓ ' : '+ ') + money(o.precio))); };
+      return h('div', { class: 'adcard' + (a.inc ? ' inc' : '') },
+        a.img ? h('button', { type: 'button', class: 'adimg', onclick: () => verFoto(a.img), 'aria-label': 'Ver foto de ' + a.nombre }, h('img', { src: fotoAd(a.img), alt: '', loading: 'lazy' })) : '',
+        h('div', { class: 'adbody' }, h('b', null, a.nombre), desc ? h('p', { class: 'muted small' }, desc) : '',
+          a.inc ? h('span', { class: 'adinc' }, '✓ Incluido en tu plan') : [h('div', { class: 'adcs' }, a.ov.map(btnO)), a.ev.length ? [h('p', { class: 'muted small', style: 'margin:.5rem 0 .3rem' }, a.ov.length ? 'Podés sumarle:' : ''), h('div', { class: 'adcs' }, a.ev.map(btnE))] : '']));
+    };
+    const inc = vis.filter(a => a.inc), resto = vis.filter(a => !a.inc);
     asPagina(5, atrasBtn('Cambiar el horario', asisHorarios), h('h2', { class: 'asT' }, 'Adicionales'), h('p', { class: 'muted small' }, `${flarga(A.fecha)} · ${franja(s)} · ${invTxt()}`),
       planElegido(A.plan),
-      ad.length ? [h('h3', { class: 'sub' }, 'Sumá experiencias'), h('div', { class: 'adcs' }, ad.map(chip))] : '',
+      inc.length ? [h('h3', { class: 'sub' }, 'Ya incluido en tu plan'), h('div', { class: 'adlist' }, inc.map(card))] : '',
+      resto.length ? [h('h3', { class: 'sub' }, 'Sumá experiencias'), h('p', { class: 'muted small' }, 'Precios para la fecha de tu cumple. Es opcional: si no querés sumar nada, seguí al resumen.'), h('div', { class: 'adlist' }, resto.map(card))] : '',
       notas.length ? h('div', { class: 'card notas' }, h('b', null, 'A tener en cuenta'), h('ul', null, notas.map(t => h('li', null, t)))) : '',
-      !ad.length && !notas.length ? h('p', { class: 'muted' }, 'Si querés sumar algo, contanos en los comentarios del resumen o escribinos por WhatsApp.') : '',
+      !vis.length && !notas.length ? h('p', { class: 'muted' }, 'Si querés sumar algo, contanos en los comentarios del resumen o escribinos por WhatsApp.') : '',
       totEl, go);
     return act();
   }
