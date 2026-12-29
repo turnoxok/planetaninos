@@ -63,6 +63,10 @@ async function llamar(action, data, publico, reintento) {
    y en paralelo se pide al servidor; si cambió algo, la pantalla se actualiza sola. Lo que se guarda o borra va siempre al servidor. */
 const LEE = /^admin\.(salones|turnos|bloqueos|planes|config|contenido|reservas|movimientos|servicio|usuarios|web|presupuesto)$/;
 const PC = { m: null, t: 0 };
+/* Planeta Niños: «reservas abiertas hasta» = fila de Contenido id RHASTA (sección adicionales, etiqueta «sistema», texto = fecha AAAA-MM-DD). No se ve como adicional. */
+const esSistema = x => /^sistema$/i.test(String(x && x.etiqueta || '').trim());
+const reservasHasta = cont => { const r = (cont || []).find(x => x.id === 'RHASTA' || (esSistema(x) && /reservas hasta/i.test(x.titulo || ''))); return r && /^\d{4}-\d{2}-\d{2}$/.test(String(r.texto || '').trim()) ? String(r.texto).trim() : ''; };
+const fLargaRH = f => { if (!f) return ''; const [y, m, d] = f.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('es-AR', { day: 'numeric', month: 'long', year: 'numeric' }); };
 const medios = () => (S.cfg && S.cfg.medios) ? S.cfg.medios.map(m => [m, m]) : [['efectivo', 'Efectivo'], ['transferencia', 'Transferencia'], ['mercadopago', 'Mercado Pago'], ['otro', 'Otro']];
 const pcKey = () => 'pc:' + ((S.cfg && S.cfg.cliente) || '') + ':' + ((S.user && S.user.email) || localStorage.getItem('weeb_email') || '');
 function pcMapa() { if (PC.m && PC.k === pcKey()) return PC.m; PC.k = pcKey(); try { PC.m = JSON.parse(localStorage.getItem(PC.k) || '{}') || {}; } catch (e) { PC.m = {}; } return PC.m; }
@@ -805,14 +809,14 @@ function logoSubir() {
   return h('div', { class: 'field' }, h('span', null, 'Logo'), h('div', { class: 'row', style: 'gap:.8rem;align-items:center' }, vista, btn, arch));
 }
 async function vAjustes(main) {
-  cargando(main); let c; try { c = await api('admin.config'); } catch (e) { main.replaceChildren(h('p', { class: 'empty' }, e.message)); return; }
+  cargando(main); let c, rh = ''; try { c = await api('admin.config'); try { rh = reservasHasta(await api('admin.contenido')); } catch (e) { } } catch (e) { main.replaceChildren(h('p', { class: 'empty' }, e.message)); return; }
   const t = (n, l, p) => campo(l, inp(n, { value: c[n], ...p })), chk = (n, l) => h('label', { class: 'row', style: 'margin-bottom:.7rem' }, inp(n, { type: 'checkbox', checked: c[n] }), l);
-  const f = h('form', { onsubmit: ev => { ev.preventDefault(); const x = datos(f); ['mesesAnticipacion', 'antelacionHoras', 'holdHorasTransferencia', 'maxPendientesPorContacto'].forEach(k => { x[k] = Number(x[k]); }); accion($('button.btn.block', f), async () => { await api('admin.guardarConfig', { valores: x }); S.pub = await llamar('config', {}, 'get'); marca(); toast('Ajustes guardados', 'ok'); render(); }); } },
+  const f = h('form', { onsubmit: ev => { ev.preventDefault(); const x = datos(f); ['mesesAnticipacion', 'antelacionHoras', 'holdHorasTransferencia', 'maxPendientesPorContacto'].forEach(k => { x[k] = Number(x[k]); }); accion($('button.btn.block', f), async () => { const rhN = String(x.reservasHasta || ''); delete x.reservasHasta; await api('admin.guardarConfig', { valores: x }); if (rhN !== rh) { await api('admin.guardarContenido', { id: 'RHASTA', seccion: 'adicionales', titulo: 'Reservas hasta', texto: rhN, etiqueta: 'sistema', imagen: '', orden: 999, activo: true }); rh = rhN; S.rHasta = rhN; } S.pub = await llamar('config', {}, 'get'); marca(); toast('Ajustes guardados', 'ok'); render(); }); } },
     h('h3', { class: 'sec' }, 'Tu negocio'), t('nombre', 'Nombre', { required: true }), (window.TEMA && TEMA.cliente ? logoSubir() : t('logoUrl', 'Logo (dirección de la imagen)', { placeholder: 'https://…/logo.png' })), t('colorPrincipal', 'Color principal', { type: 'color' }), t('whatsapp', 'WhatsApp (con código de país, solo números)', { placeholder: '5491155551234' }), t('direccion', 'Dirección'), t('mapsUrl', 'Link de "Cómo llegar" (Google Maps)'),
     h('h3', { class: 'sec' }, 'Opiniones de Google Maps'), h('p', { class: 'muted small' }, 'Si querés mostrar tus opiniones en la página de planes, cargá los datos y prendé el interruptor. El botón «Ver las opiniones» usa el link de Google Maps de arriba. Si no lo prendés, no se ve nada.'), chk('pgOpiniones', 'Mostrar las opiniones en mi web'),
     h('div', { class: 'grid2' }, t('pgOpinionesPuntaje', 'Puntuación', { placeholder: '4,9' }), t('pgOpinionesCantidad', 'Opiniones', { placeholder: '129' })),
     h('h3', { class: 'sec' }, 'Cobro por transferencia'), chk('pagoTransferencia', 'Aceptar reservas con pago por transferencia'), t('transferTitular', 'Titular de la cuenta'), t('transferAlias', 'Alias'), t('transferCbu', 'CBU / CVU'), t('transferBanco', 'Banco o billetera'), t('transferNota', 'Mensaje para el cliente (opcional)'),
-    h('h3', { class: 'sec' }, 'Reglas de reserva'), h('div', { class: 'grid2' }, t('mesesAnticipacion', 'Hasta cuántos meses antes se puede reservar', { type: 'number', min: '1' }), t('antelacionHoras', 'Mínimo de horas de anticipación', { type: 'number', min: '0' })),
+    h('h3', { class: 'sec' }, 'Reglas de reserva'), campo('Se puede reservar hasta el (fecha)', inp('reservasHasta', { type: 'date', value: rh })), h('p', { class: 'muted small', style: 'margin:-.4rem 0 .8rem' }, 'Poné la última fecha que tiene precios cargados. Para fechas posteriores, la web invita a consultar por WhatsApp. Vacío = sin límite (solo cuentan los meses de abajo).'), h('div', { class: 'grid2' }, t('mesesAnticipacion', 'Hasta cuántos meses antes se puede reservar', { type: 'number', min: '1' }), t('antelacionHoras', 'Mínimo de horas de anticipación', { type: 'number', min: '0' })),
     h('div', { class: 'grid2' }, t('holdHorasTransferencia', 'Horas que se guarda el turno esperando la transferencia', { type: 'number', min: '1' }), t('maxPendientesPorContacto', 'Máx. reservas pendientes por persona', { type: 'number', min: '1' })), chk('autoConfirmarSinSena', 'Si el turno no tiene seña, confirmarlo automáticamente'),
     h('h3', { class: 'sec' }, 'Avisos por mail'), chk('emailsActivos', 'Mandar mails de confirmación'), t('emailAdmin', 'Mail donde recibís los avisos', { type: 'email' }), campo('Mensaje extra en el mail al cliente', h('textarea', { name: 'textoConfirmacion', rows: 2 }, c.textoConfirmacion)),
     h('button', { class: 'btn block' }, 'Guardar ajustes'));
@@ -875,7 +879,10 @@ function vInicio(main) {
     return href ? h('a', { class: 'tile', href, target: '_blank', rel: 'noopener' }, kids)
       : h('button', { class: 'tile' + (k === 'web' && esDemo() ? ' tile-web' : k === 'cumples' && !esDemo() ? ' tile-nuevo' : ''), type: 'button', onclick: async () => { await (S.baseP || 0); S.view = k; render(); window.scrollTo(0, 0); } }, kids);
   };
-  main.replaceChildren(h('div', { class: 'hola' }, h('h2', null, saludo), h('p', { class: 'muted' }, fecha.charAt(0).toUpperCase() + fecha.slice(1))),
+  const aviso = h('div');
+  const pintarAviso = rh => { aviso.replaceChildren(rh ? h('button', { type: 'button', class: 'card', style: 'display:block;width:100%;text-align:left;margin:0 0 1rem;cursor:pointer;border:2px solid var(--ac,#5db046)', onclick: () => { S.view = 'ajustes'; render(); window.scrollTo(0, 0); } }, h('b', null, '📅 Las reservas están disponibles hasta el ' + fLargaRH(rh)), h('p', { class: 'muted small', style: 'margin:.2rem 0 0' }, 'Después de esa fecha la web invita a consultar por WhatsApp. Tocá acá para cambiarla (Ajustes → Reglas de reserva).')) : ''); };
+  if (!esDemo()) { if (S.rHasta !== undefined) pintarAviso(S.rHasta); api('admin.contenido').then(c => { S.rHasta = reservasHasta(c); pintarAviso(S.rHasta); }).catch(() => {}); }
+  main.replaceChildren(h('div', { class: 'hola' }, h('h2', null, saludo), h('p', { class: 'muted' }, fecha.charAt(0).toUpperCase() + fecha.slice(1))), aviso,
     h('div', { class: 'tiles' }, T.map(tile)));
 }
 
@@ -1104,7 +1111,7 @@ function paginaPlanes(cfg, cont) {
     h('div', { class: 'row', style: 'margin-bottom:.5rem' }, h('a', { class: 'btn soft sm', href: '../planes.html', target: '_blank', rel: 'noopener' }, 'Ver la página')),
     h('p', { class: 'muted small', style: 'margin-bottom:.6rem' }, 'La página de planes es la vitrina de lo que vendés y se arma sola con lo de acá: los planes y precios de arriba, más estos textos, fotos y preguntas. Cambiás algo y se ve al instante.'),
     h('button', { class: 'btn soft block', style: 'margin-bottom:.8rem', onclick: () => textosPg(cfg) }, 'Editar títulos y textos'),
-    ...BLOQUES_PG.filter(b => b[0] !== 'galeria').map(([sec, tit, ayuda, campos]) => { const l = cont.filter(x => x.seccion === sec).sort((a, b) => a.orden - b.orden);
+    ...BLOQUES_PG.filter(b => b[0] !== 'galeria').map(([sec, tit, ayuda, campos]) => { const l = cont.filter(x => x.seccion === sec && !esSistema(x)).sort((a, b) => a.orden - b.orden);
       return h('div', { style: 'margin-bottom:1rem' }, h('div', { class: 'bar', style: 'margin:.6rem 0 .3rem' }, h('b', null, tit), h('button', { class: 'btn sm', onclick: () => bloquePg({ seccion: sec }, tit, campos) }, '+ Agregar')),
         h('p', { class: 'muted small', style: 'margin-bottom:.4rem' }, ayuda),
         l.length ? h('div', { class: 'list' }, l.map(x => h('button', { class: 'item', onclick: () => bloquePg(x, tit, campos) }, h('div', { class: 'main' }, h('b', null, x.titulo), x.texto || x.etiqueta ? h('span', { class: 'muted small' }, [x.etiqueta, x.texto].filter(Boolean).join(' · ').slice(0, 90)) : ''), x.activo ? '' : h('span', { class: 'chip' }, 'oculto')))) : h('p', { class: 'empty' }, 'Todavía no hay nada. Esta parte no se muestra en la página.'));

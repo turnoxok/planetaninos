@@ -83,10 +83,10 @@ async function fechasPlan() {
   if (!S.desde) {
     const sig = h('button', { type: 'button', class: 'btn block', disabled: !S.desdeTmp, onclick: () => { if (S.desdeTmp) { S.desde = S.desdeTmp; fechasPlan(); } } }, 'Ver horarios');
     return pagina(1, h('h2', { class: 't' }, '¿Qué fecha tenés pensada?'), avisoPre(), h('p', { class: 'muted small' }, 'Elegila y te mostramos los horarios de ese día y de los 7 siguientes.'),
-      calCumple(S.desdeTmp || '', f => { S.desdeTmp = f; sig.disabled = false; }, '📅'), h('div', { style: 'margin-top:1rem' }, sig));
+      calCumple(S.desdeTmp || '', f => { S.desdeTmp = f; sig.disabled = false; }, '📅'), avisoHasta(), h('div', { style: 'margin-top:1rem' }, sig));
   }
   pagina(1, h('h2', { class: 't' }, 'Elegí el día'), h('p', { class: 'empty' }, h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: 'tuweeb' })));
-  const hoy = isoDe(new Date()), ini = S.desde > hoy ? S.desde : hoy, dias = [0, 1, 2, 3, 4, 5, 6, 7].map(i => masDias(ini, i)), meses = [...new Set(dias.map(mesDe))];
+  const hoy = isoDe(new Date()), ini = S.desde > hoy ? S.desde : hoy, dias = [0, 1, 2, 3, 4, 5, 6, 7].map(i => masDias(ini, i)).filter(f => !rHasta() || f <= rHasta()), meses = [...new Set(dias.map(mesDe))];
   const D = {}; let hoyS = '', hasta = '';
   try { (await Promise.all(meses.map(m => dispMes(m)))).forEach(x => { Object.assign(D, x.dias); hoyS = x.hoy; hasta = x.hasta; }); } catch (e) { return pagina(1, h('div', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: () => fechasPlan() }, 'Reintentar')); }
   S.disp = { dias: D, hoy: hoyS, hasta: hasta };
@@ -102,6 +102,7 @@ async function fechasPlan() {
   pagina(S.fecha && dias.includes(S.fecha) ? 2 : 1, h('h2', { class: 't' }, 'Elegí el día'), avisoPre(),
     h('div', { class: 'asis' }, h('div', { class: 'dias' }, info.filter(x => x.sl.length).map(card))),   /* solo los días en que ese plan tiene horario (bautismo: sábados y domingos) */
     hay ? '' : h('p', { class: 'muted', style: 'text-align:center;margin:1rem 0 .5rem' }, 'Esos días ya no tienen lugar. Probá con otra fecha o escribinos y lo vemos juntos.'),
+    rHasta() && masDias(ini, 7) > rHasta() ? avisoHasta() : '',
     h('div', { class: 'semnav' }, h('button', { type: 'button', class: 'btn line', onclick: () => { S.desdeTmp = S.desde; S.desde = ''; S.fecha = ''; fechasPlan(); } }, 'Cambiar la fecha'),
       wsp ? h('a', { class: 'btn line', href: wsp, target: '_blank', rel: 'noopener' }, 'Consultar por WhatsApp') : ''),
     h('div', { id: 'horarios' }));
@@ -177,7 +178,10 @@ const parseAdic = c => { const viejo = /^(.*?)\s*[·:-]\s*\$\s?([\d.]+)\s*$/.exe
     (ex ? ext : opts).push({ label: lab.join(' · '), precio, per }); });
   const incl = /incluid/i.test(c.etiqueta || '') ? String(c.etiqueta).replace(/^[^:]*:\s*/, '').trim() : '';
   return opts.length || ext.length || incl ? { id: c.id || c.titulo, nombre: String(c.titulo || '').trim(), desc, img: c.imagen || '', opts, ext, incl } : null; };
-const adicionales = () => (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && c.activo !== false).map(parseAdic).filter(Boolean).map(a => ({ ...a, precio: a.opts[0] ? a.opts[0].precio : 0 }));
+const esSis = c => /^sistema$/i.test(String(c && c.etiqueta || '').trim());
+const rHasta = () => { const r = (S.pub.contenido || []).find(c => esSis(c) && /reservas hasta/i.test(c.titulo || '')); const v = r && String(r.texto || '').trim(); return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : ''; };
+const avisoHasta = () => { const t = rHasta(); if (!t) return ''; const w = wa(`Hola! Quiero consultar por una fecha después del ${flarga(t)}.`); return h('p', { class: 'muted small', style: 'text-align:center;margin:.8rem 0 0' }, `Por ahora se puede reservar hasta el ${flarga(t)}. Para fechas posteriores, `, w ? h('a', { href: w, target: '_blank', rel: 'noopener' }, 'consultanos por WhatsApp') : 'consultanos', '.'); };
+const adicionales = () => (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && c.activo !== false && !esSis(c)).map(parseAdic).filter(Boolean).map(a => ({ ...a, precio: a.opts[0] ? a.opts[0].precio : 0 }));
 const inclEnPlan = (a, pl) => { if (!a.incl || !pl) return false; const x = a.incl.toLowerCase(), n = String(pl.nombre || '').toLowerCase(); return n === x || (n.includes(x) && /plus/.test(x) === /plus/.test(n)); };
 const fotoAd = u => (/^(https?:|data:)/i.test(u) ? u : '../' + String(u).replace(/^\.\//, ''));
 const verFoto = u => { const o = h('div', { class: 'adzoom', onclick: () => o.remove() }, h('img', { src: fotoAd(u), alt: '' }), h('button', { type: 'button', class: 'adzx', 'aria-label': 'Cerrar' }, '✕')); document.body.append(o); };
@@ -201,7 +205,7 @@ function asisInicio() {
         h('label', { class: 'field' }, h('span', null, 'Nombre del cumpleañero/a'), h('input', { name: 'nino', required: true, maxlength: '60', autocomplete: 'off', value: A.nino })),
         h('label', { class: 'field' }, h('span', null, '¿Cuántos años cumple?'), h('input', { name: 'edad', type: 'number', required: true, min: '1', max: '18', inputmode: 'numeric', value: A.edad }))),
       h('button', { class: 'btn block' }, 'Seguir'));
-    g.querySelector('.grid2').after(h('div', { class: 'field' }, h('span', null, '¿Qué día es el cumple?'), calCumple(A.cumple, () => { $('.calc-err', g).hidden = true; }), h('p', { class: 'calc-err err', hidden: true }, 'Elegí el día del cumple en el calendario.'), h('small', { class: 'muted small' }, 'Te mostramos los días disponibles desde esa fecha.')));
+    g.querySelector('.grid2').after(h('div', { class: 'field' }, h('span', null, '¿Qué día es el cumple?'), calCumple(A.cumple, () => { $('.calc-err', g).hidden = true; }), avisoHasta(), h('p', { class: 'calc-err err', hidden: true }, 'Elegí el día del cumple en el calendario.'), h('small', { class: 'muted small' }, 'Te mostramos los días disponibles desde esa fecha.')));
     return asPagina(1, planElegido(), h('h2', { class: 'asT' }, '¿Quién cumple años?'), g);
   }
   asPagina(1, h('h2', { class: 'asT' }, '¡Armemos la fiesta!'), h('p', { class: 'muted' }, 'Contanos del cumple y te mostramos los días, horarios y combos que te convienen.'), f);
@@ -210,7 +214,7 @@ function asisInicio() {
 /* Planeta Niños: calendario propio para la fecha del cumple (el del navegador se veía muy básico). Desde hoy hasta 12 meses. */
 function calCumple(valor, alElegir, icono) {
   const MS = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
-  const hoy = isoDe(new Date()), h0 = new Date(), tope = isoDe(new Date(h0.getFullYear() + 1, h0.getMonth(), h0.getDate()));
+  const hoy = isoDe(new Date()), h0 = new Date(), tope0 = isoDe(new Date(h0.getFullYear() + 1, h0.getMonth(), h0.getDate())), tope = rHasta() && rHasta() < tope0 ? rHasta() : tope0;
   let sel = valor || '', ver = (sel || hoy).slice(0, 7);
   const inp = h('input', { type: 'hidden', name: 'cumple', value: sel }), box = h('div', { class: 'calc' }), txt = h('div', { class: 'calc-sel' });
   const largo = f => { const t = flarga(f); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -286,7 +290,7 @@ async function asisDias() {
   asPagina(3, h('p', { class: 'empty' }, h('img', { class: 'tw3d', src: 'tuweeb-icono.svg', alt: '' })));
   const hoy = isoDe(new Date());
   A.ini = A.cumple && A.cumple > hoy ? A.cumple : hoy;   /* Planeta Niños: solo el día del cumple y los 7 siguientes (sin moverse por el calendario, así no se ve la agenda de todo el año) */
-  const dias = [0, 1, 2, 3, 4, 5, 6, 7].map(i => masDias(A.ini, i)), meses = [...new Set(dias.map(mesDe))];
+  const dias = [0, 1, 2, 3, 4, 5, 6, 7].map(i => masDias(A.ini, i)).filter(f => !rHasta() || f <= rHasta()), meses = [...new Set(dias.map(mesDe))];
   let D = {}, lim = '', primero = '';
   try { const r = await Promise.all(meses.map(m => dispMes(m))); r.forEach(x => { Object.assign(D, x.dias); lim = x.hasta; primero = x.hoy; }); } catch (e) { return asPagina(3, h('div', { class: 'err' }, e.message), h('button', { class: 'btn', onclick: () => asisDias() }, 'Reintentar')); }
   S.disp = { dias: D };
@@ -304,6 +308,7 @@ async function asisDias() {
     h('p', { class: 'muted small' }, `${invTxt()} · En verde agua, los días más económicos`),
     h('div', { class: 'dias' }, info.map(card)),
     hayLugar ? '' : h('p', { class: 'muted', style: 'text-align:center;margin:1rem 0 .5rem' }, 'Esos días ya no tienen lugar. Probá con otra fecha o escribinos y lo vemos juntos.'),
+    rHasta() && masDias(A.ini, 7) > rHasta() ? avisoHasta() : '',
     h('div', { class: 'semnav' }, h('button', { type: 'button', class: 'btn line', onclick: () => asisInicio() }, 'Cambiar la fecha del cumple'),
       wa() ? h('a', { class: 'btn line', href: wa('Hola! Quiero festejar un cumple cerca del ' + flarga(A.ini) + ' y quería consultar disponibilidad.'), target: '_blank', rel: 'noopener' }, 'Consultar por WhatsApp') : ''));
 }
@@ -344,7 +349,7 @@ function asisCombo() {
       h('b', null, a.nombre), h('small', null, reg ? '🎁 De regalo' : (on ? '✓ ' : '+ ') + money(a.precio))); };
   go.onclick = () => { if (!A.plan) return; S.slot = A.slot; S.fecha = A.fecha; S.pre = { plan: A.plan, turno: A.slot.turnoId }; S.plan = null; formulario(); };
   if (S.cfg.festejos) {   /* Planeta Niños: el plan ya está elegido; este paso muestra los adicionales con el precio de la fecha del cumple */
-    const notas = (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && c.activo !== false && !parseAdic(c)).map(c => c.titulo).filter(Boolean);
+    const notas = (S.pub.contenido || []).filter(c => c.seccion === 'adicionales' && c.activo !== false && !esSis(c) && !parseAdic(c)).map(c => c.titulo).filter(Boolean);
     const vis = ad.map(a => ({ ...a, inc: inclEnPlan(a, A.plan), ov: a.opts.filter(o => mesOk(o.per, A.fecha) && o.precio > 0), ev: a.ext.filter(o => mesOk(o.per, A.fecha) && o.precio > 0) })).filter(a => a.inc || a.ov.length);
     const nomOp = (a, o) => a.nombre + (o.label ? ' (' + o.label + ')' : ''), kO = (a, o) => a.id + '|' + o.label, kE = (a, o) => a.id + '|+' + o.label;
     const valid = {}; vis.forEach(a => { if (a.inc) return; a.ov.forEach(o => { valid[kO(a, o)] = { k: kO(a, o), item: a.id, nombre: nomOp(a, o), precio: o.precio }; }); a.ev.forEach(o => { valid[kE(a, o)] = { k: kE(a, o), item: a.id, extra: true, nombre: a.nombre + ': ' + o.label, precio: o.precio }; }); });
