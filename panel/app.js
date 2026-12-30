@@ -285,6 +285,10 @@ function diaSheet(f, ag) {
       h('button', { class: 'btn sm line', onclick: e => accion(e.target, async () => { await api('admin.bloquear', { desde: f, salonId: s.salonId, turnoId: s.turnoId }); toast('Turno bloqueado', 'ok'); await recargarDia(f); }) }, 'Bloquear')));
   });
   colorearTipos(cont, sl);
+  /* Un turno tomado porque se pisa con otro horario (ej. reserva de 17 a 20 ocupa el de 18 a 21): mostrarlo como «Ocupado por…», no como otra reserva. */
+  const porRes = {}; sl.forEach((s, i) => { if (s.estado === 'ocupado' && s.reservaId) (porRes[s.reservaId] = porRes[s.reservaId] || []).push(i); });
+  Object.keys(porRes).forEach(async rid => { if (porRes[rid].length < 2) return; let r; try { r = (await api('admin.reserva', { id: rid })).reserva; } catch (e) { return; }
+    porRes[rid].forEach(i => { const s = sl[i], el = cont.children[i]; if (!el || (s.inicio === r.inicio && s.fin === r.fin)) return; const lado = el.children[1]; if (lado) lado.replaceChildren(h('span', { class: 'muted small', style: 'text-align:right;max-width:11rem;display:block' }, `Ocupado por la reserva de ${r.inicio} a ${r.fin} (${r.nombre})`)); el.style.opacity = '.75'; }); });
   cont.append(h('div', { class: 'row', style: 'margin-top:.8rem' }, h('button', { class: 'btn soft sm', onclick: () => nuevaReserva({ fecha: f }) }, 'Reserva a otra hora o fecha'),
     h('button', { class: 'btn line sm', onclick: e => bloqueoNuevo(f) }, 'Bloquear el día…')));
   sheet(flarga(f), cont);
@@ -346,7 +350,7 @@ async function detalle(id) {
     bloqueComprobante(id, d.comprobante),
     h('h3', { class: 'sec' }, 'Pagos'), d.pagos.length ? h('div', { class: 'list' }, d.pagos.map(p => h('div', { class: 'item static' }, h('div', { class: 'when' }, fcorta(p.fecha)), h('div', { class: 'main' }, h('b', null, money(p.monto)), h('span', { class: 'muted small' }, p.metodo + (p.nota ? ' · ' + p.nota : ''))),
       h('button', { class: 'icon', 'aria-label': 'Eliminar pago', onclick: e => { if (!confirm('¿Eliminar este pago?')) return; accion(e.target, async () => { await api('admin.pagoEliminar', { pagoId: p.id }); await refrescar(); detalle(id); }); } }, '🗑')))) : h('p', { class: 'muted small' }, 'Todavía no hay pagos.'),
-    r.estado !== 'cancelada' && r.estado !== 'vencida' ? [h('h3', { class: 'sec' }, 'Registrar pago'), pf] : '',
+    r.estado !== 'cancelada' && r.estado !== 'vencida' ? (r.total > 0 && r.saldo <= 0 ? (() => { pf.hidden = true; const ab = h('button', { type: 'button', class: 'btn line sm', style: 'margin-top:.6rem', onclick: () => { pf.hidden = false; ab.remove(); } }, 'Registrar otro movimiento (extra o devolución)'); return [h('div', { class: 'card', style: 'margin-top:1rem;text-align:center;border:2px solid var(--ok,#3f9a2b)' }, h('b', { style: 'font-size:1.05rem' }, '✓ Pagado completo'), h('p', { class: 'muted small', style: 'margin:.3rem 0 0' }, 'No hace falta registrar nada más.'), ab), pf]; })() : [h('h3', { class: 'sec' }, 'Registrar pago'), pf]) : '',
     r.estado !== 'cancelada' && r.estado !== 'vencida' ? [h('h3', { class: 'sec' }, 'Preparación del cumple'), h('p', { class: 'muted small', style: 'margin-top:0' }, 'La encargada ve el cumple solo cuando está confirmado, y puede marcarlo listo y anotar. Vos también.'), botonListo(r), bloqueNotas(id, d.notas)] : '',
     h('h3', { class: 'sec' }, 'Acciones'),
     h('div', { class: 'row' },
